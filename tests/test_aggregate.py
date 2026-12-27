@@ -192,8 +192,6 @@ def test_ground_truth_tables_are_filled_like_the_common_format(tmp_path):
         ),
         lambda d: d.update(variant="all"),  # 集計の合計と区別できなくなる
         lambda d: d.update(category="all"),
-        lambda d: d.update(variant="unknown"),  # 正解の無いページの印と区別できなくなる
-        lambda d: d.update(category="unknown"),
     ],
 )
 def test_invalid_ground_truth_is_an_error(tmp_path, change):
@@ -314,3 +312,13 @@ def test_common_pages_are_also_totalled_per_variant(tmp_path):
     assert row(summary, "docling", pages="common", variant="scan_strong")["n_pages"] == 1
     assert row(summary, "docling", pages="common", variant="digital")["n_pages"] == 1
     assert row(summary, "docling", pages="common")["n_pages"] == 2
+
+
+def test_ground_truth_labelled_unknown_is_totalled_apart_from_pages_without_it(tmp_path):
+    write(tmp_path / "gt" / "a.json", gt_doc("a", [1], variant="unknown"))
+    ok = {"status": "ok", "common": [element()]}
+    pages = {("docling", "a", 1, 1): ok, ("docling", "b", 1, 1): ok}
+    run = make_run(tmp_path, [("a", 1, True), ("b", 1, True)], ["docling"], pages)  # b は正解なし
+    _, summary = evaluate_run(run, tmp_path / "gt")
+    assert row(summary, "docling", variant="unknown")["n_pages"] == 1
+    assert row(summary, "docling", pages="common", variant="unknown")["n_pages"] == 1
