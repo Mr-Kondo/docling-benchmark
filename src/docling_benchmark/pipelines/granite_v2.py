@@ -20,7 +20,7 @@ def judge(
 ) -> tuple[str, list[str]]:
     """打ち切り（閉じた DocLang が無い）は、成功と返されても一部成功として扱う。"""
     warnings = []
-    if not doclang_closed(raw):
+    if not doclang_closed(raw) and (raw or conversion != "failure"):  # 出力の無い失敗は、打ち切りと呼ばない。
         if stop_reason == "unspecified" and elapsed_s >= limit_s:
             warnings.append("打ち切り疑い（timeout）")
         else:

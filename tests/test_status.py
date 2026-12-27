@@ -65,3 +65,8 @@ def test_elements_are_counted_in_body_and_furniture():
     assert count_elements(document) == 0
     document.add_text(label=DocItemLabel.PAGE_HEADER, text="社外秘", content_layer=ContentLayer.FURNITURE)
     assert count_elements(document) == 1
+
+
+def test_a_failed_conversion_without_output_is_not_called_truncated():
+    assert judge("failure", "", 0, "unspecified", elapsed_s=1.0, limit_s=900) == ("failed", [])
+    assert judge("failure", OPEN, 0, "length", elapsed_s=1.0, limit_s=900)[1]  # 途中までの出力があれば、知らせる

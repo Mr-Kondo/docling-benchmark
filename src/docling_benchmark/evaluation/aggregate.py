@@ -224,14 +224,17 @@ def _summarize(rows: list[dict], methods: list[str], loads: dict) -> list[dict]:
         times = [load["load_s"] for load in loads.get(method, {}).get("loads", [])]
         summary.append(_aggregate(method, "all", "all", "all", own, _median(times)))
         # デジタルとスキャンは、分けた合計も出す（正解の無いページは、種類が分からないので入れない）。
-        for variant in sorted({r["variant"] for r in own} - {"unknown"}):
+        variants = sorted({r["variant"] for r in own} - {"unknown"})
+        for variant in variants:
             selected = [r for r in own if r["variant"] == variant]
             summary.append(_aggregate(method, "all", "all", variant, selected, _median(times)))
         for category, variant in groups:
             selected = [r for r in own if (r["category"], r["variant"]) == (category, variant)]
             summary.append(_aggregate(method, "all", category, variant, selected, _median(times)))
-        selected = [r for r in own if (r["doc_id"], r["page_no"]) in common]
-        summary.append(_aggregate(method, "common", "all", "all", selected, _median(times)))
+        shared = [r for r in own if (r["doc_id"], r["page_no"]) in common]
+        for variant in ["all", *variants]:  # 失敗した方式があっても、変種ごとに同じページで比べられるようにする。
+            selected = [r for r in shared if variant in ("all", r["variant"])]
+            summary.append(_aggregate(method, "common", "all", variant, selected, _median(times)))
     return summary
 
 

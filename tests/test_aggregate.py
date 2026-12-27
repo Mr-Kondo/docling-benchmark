@@ -298,3 +298,17 @@ def test_an_unreadable_output_counts_as_failed(tmp_path):
     write(path, record)
     rows, _ = evaluate_run(run, tmp_path / "gt")
     assert rows[0]["status"] == "failed" and rows[0]["seconds"] is None
+
+
+def test_common_pages_are_also_totalled_per_variant(tmp_path):
+    write(tmp_path / "gt" / "a.json", gt_doc("a", [1]))
+    write(tmp_path / "gt" / "b.json", gt_doc("b", [1, 2], variant="scan_strong"))
+    ok = {"status": "ok", "common": [element()]}
+    pages = {(m, d, p, 1): ok for m in ("docling", "granite_v2") for d, p in (("a", 1), ("b", 1), ("b", 2))}
+    pages[("granite_v2", "b", 2, 1)] = {"status": "failed"}  # 失敗した方式があっても、同じページで比べる。
+    run = make_run(tmp_path, [("a", 1, True), ("b", 2, True)], ["docling", "granite_v2"], pages)
+    _, summary = evaluate_run(run, tmp_path / "gt")
+    assert row(summary, "docling", variant="scan_strong")["n_pages"] == 2
+    assert row(summary, "docling", pages="common", variant="scan_strong")["n_pages"] == 1
+    assert row(summary, "docling", pages="common", variant="digital")["n_pages"] == 1
+    assert row(summary, "docling", pages="common")["n_pages"] == 2

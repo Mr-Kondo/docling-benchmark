@@ -116,7 +116,7 @@ def _failures(run_dir: Path, pages: list[dict]) -> str:
         cells = [_name(row["method"]), row["doc_id"], row["page_no"], row["status"], reasons]
         rows.append([escape(cell) for cell in cells])
     if not rows:
-        return "<p>失敗・一部成功・未対応・未実行のページは無い。</p>"
+        return "<p>1回目の実行で、失敗・一部成功・未対応・未実行のページは無い。</p>"
     return _table(["方式", "文書", "ページ", "状態", "理由"], rows)
 
 
@@ -131,7 +131,7 @@ def tables_html(run_dir) -> str:
     return (
         "<h2>全体</h2>" + _summary_tables(overall, False)
         + "<h2>デジタルとスキャン</h2>" + _summary_tables(split, True)
-        + "<h2>共通ページ（全方式が成功し、正解がある）</h2>" + _summary_tables(common, False)
+        + "<h2>共通ページ（全方式が成功し、正解がある）</h2>" + _summary_tables(common, True)
         + "<h2>文書の種類と変種</h2>" + _summary_tables(grouped, True)
         + "<h2>成功でないページ</h2>" + _failures(Path(run_dir), pages)
     )

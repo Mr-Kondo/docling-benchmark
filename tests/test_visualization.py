@@ -147,3 +147,14 @@ def test_a_broken_output_does_not_stop_the_page_view(tmp_path):
     assert "成果物が欠けている" in viewer.page_html(run, DOC, 1)
     write(path, record | {"status": "failed", "artifacts": {}, "errors": ["上限に達した"]})
     assert "上限に達した" in viewer.page_html(run, DOC, 1)  # 失敗したページの出力は読まない
+
+
+def test_common_page_totals_show_the_variant_and_failures_name_the_repetition(tmp_path):
+    run = make_run(tmp_path)
+    path = run / "pages" / "docling" / DOC / "p001_r1.json"
+    write(path, json.loads(path.read_text(encoding="utf-8")) | {"status": "ok"})
+    evaluate_run(run, tmp_path / "gt")
+    html = report.tables_html(run)
+    common = html.split("<h2>共通ページ")[1].split("<h2>")[0]
+    assert "<th>変種</th>" in common and "<td>digital</td>" in common
+    assert "1回目の実行で、失敗" in html
