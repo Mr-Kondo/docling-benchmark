@@ -1,0 +1,8 @@
+# 版は pyproject.toml の dev と同じ。上げるときは、先に件数を測る。
+required-version = "==0.17.6"
+target-version = "py313"
+
+[lint]
+select = ["E4", "E7", "E9", "F", "B023", "B904", "B905"]
+# 1行に複数の文を書く形は、段階1では当面無視する（共通の静的解析の方針）。
+ignore = ["E701", "E702"]

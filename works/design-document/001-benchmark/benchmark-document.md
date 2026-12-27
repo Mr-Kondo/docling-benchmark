@@ -505,7 +505,8 @@ eval は12ページ、dev は8ページ。これは仕様の「動作確認」�
 `requirements-colab.txt` は次で作り、`uv.lock` との一致は CI で確かめる。
 
 ```bash
-uv export --frozen --no-dev --extra ml --no-emit-project --prune torch --prune torchvision
+uv export --frozen --no-dev --extra ml --no-emit-project --prune torch --prune torchvision --no-header \
+  -o requirements-colab.txt
 ```
 
 `colab exec` からの実行では、Secrets、Drive の同意、ipywidgets を確かめられない。
