@@ -1,0 +1,27 @@
+# 実行結果・検証用ファイル（Git管理対象外）
+feedback/
+works/tmp/
+results/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# 秘密情報・ローカル設定
+.env
+.env.*
+*.token
+*credentials*.json
+.claude/settings.local.json
+.claude/worktrees/
+.claude/.cc-writes/
+.DS_Store
