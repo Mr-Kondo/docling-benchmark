@@ -190,6 +190,8 @@ def test_ground_truth_tables_are_filled_like_the_common_format(tmp_path):
         lambda d: d["pages"][0]["elements"][0].update(
             type="table", table=table(1, 1, (0, 0, 1, 1, "x"), (0, 0, 1, 1, "y"))
         ),
+        lambda d: d.update(variant="all"),  # 集計の合計と区別できなくなる
+        lambda d: d.update(category="all"),
     ],
 )
 def test_invalid_ground_truth_is_an_error(tmp_path, change):
@@ -256,3 +258,32 @@ def test_totals_are_also_split_into_digital_and_scanned(tmp_path):
     run = make_run(tmp_path, [("a", 1, True), ("b", 1, True)], ["docling"], pages)
     _, summary = evaluate_run(run, tmp_path / "gt")
     assert [row(summary, "docling", variant=v)["n_pages"] for v in ("digital", "scan")] == [1, 1]
+
+
+def test_artifacts_of_another_page_are_not_trusted(tmp_path):
+    ok = {"status": "ok", "common": [element()]}
+    run = make_run(tmp_path, [("a", 2, True)], ["docling"], {("docling", "a", 1, 1): ok, ("docling", "a", 2, 1): ok})
+    pages = run / "pages" / "docling" / "a"
+    record = json.loads((pages / "p002_r1.json").read_text(encoding="utf-8"))
+    record["artifacts"] = json.loads((pages / "p001_r1.json").read_text(encoding="utf-8"))["artifacts"]
+    write(pages / "p002_r1.json", record)
+    write(run / "common" / "docling" / "a" / "p002.json", {"elements": []})
+    rows, _ = evaluate_run(run, None)
+    assert [r["status"] for r in rows] == ["ok", "failed"]
+
+
+def test_an_output_linked_from_outside_the_run_is_not_trusted(tmp_path):
+    run = make_run(tmp_path, [("a", 1, True)], ["docling"], {("docling", "a", 1, 1): {"status": "ok"}})
+    common, outside = run / "common" / "docling" / "a" / "p001.json", tmp_path / "outside.json"
+    outside.write_bytes(common.read_bytes())
+    common.unlink()
+    common.symlink_to(outside)
+    rows, _ = evaluate_run(run, None)
+    assert rows[0]["status"] == "failed"
+
+
+def test_pages_without_ground_truth_have_no_digital_or_scan_total(tmp_path):
+    run = make_run(tmp_path, [("a", 1, True)], ["docling"], {("docling", "a", 1, 1): {"status": "ok"}})
+    _, summary = evaluate_run(run, None)
+    assert {r["variant"] for r in summary if r["pages"] == "all" and r["category"] == "all"} == {"all"}
+

@@ -52,18 +52,28 @@ def cell_with(marker):
     return next(s for c in cells if c["cell_type"] == "code" and marker in (s := "".join(c["source"])))
 
 
-def test_the_token_is_only_sent_to_the_requested_repository(tmp_path, monkeypatch):
-    """U-29: 別の origin を持つ作業フォルダーでも、トークンは指定のリポジトリにだけ渡す。"""
+URL = "https://x-access-token@github.com/Mr-Kondo/docling-benchmark.git"
+
+
+def fetch_cell(tmp_path, monkeypatch, *, origin, rewrite=None, fail_on=None):
+    """取得のセルを、偽の git と Secret で実行する準備。(セル, 名前空間, トークンを送った先) を返す。"""
     work = tmp_path / "work"
-    (work / ".git").mkdir(parents=True)
-    origin, sent_to = ["https://git.example.invalid/other.git"], []
+    if origin is not None:
+        (work / ".git").mkdir(parents=True)
+    current, sent_to = [origin], []
 
     def fake_run(command, env=None, **_):
         if "set-url" in command:
-            origin[0] = command[-1]
+            current[0] = command[-1]
+        out = current[0] if "get-url" in command else ""
+        if "--get-url" in command:  # ls-remote --get-url は、git の設定で書き換えた後の URL を返す
+            out = rewrite or (current[0] if command[-1] == "origin" else command[-1])
         if env and "GITHUB_TOKEN" in env and {"clone", "fetch"} & set(command):
-            sent_to.append(origin[0])
-        return subprocess.CompletedProcess(command, 0, f"{origin[0]}\n" if "get-url" in command else "", "")
+            sent_to.append(command[command.index("clone") + 1] if "clone" in command else current[0])
+        if "clone" in command:
+            (work / ".git").mkdir(parents=True, exist_ok=True)
+            current[0] = command[command.index("clone") + 1]
+        return subprocess.CompletedProcess(command, 128 if fail_on in command else 0, f"{out}\n", "")
 
     colab = types.ModuleType("google.colab")
     colab.userdata = types.SimpleNamespace(get=lambda name: "dummy-value")
@@ -76,10 +86,34 @@ def test_the_token_is_only_sent_to_the_requested_repository(tmp_path, monkeypatc
     cell = cell_with("BUNDLE").replace('"/content/docling-benchmark"', repr(str(work)))
     cell = cell.replace('"/content/docling-benchmark.bundle"', repr(str(tmp_path / "none.bundle")))
     cell = cell.replace('"/content/askpass.sh"', repr(str(tmp_path / "askpass.sh")))
-    names = {"REPO": "Mr-Kondo/docling-benchmark", "REF": "main"}
+    return cell, {"REPO": "Mr-Kondo/docling-benchmark", "REF": "main"}, sent_to
+
+
+@pytest.mark.parametrize("origin", [None, "https://user:s3cret@git.example.invalid/other.git"])
+def test_the_token_is_only_sent_to_the_requested_repository(tmp_path, monkeypatch, capsys, origin):
+    """U-29: 別の origin を持つ作業フォルダーでも、トークンは指定のリポジトリにだけ渡す。"""
+    cell, names, sent_to = fetch_cell(tmp_path, monkeypatch, origin=origin)
     exec(cell, names)
-    assert sent_to and set(sent_to) == {"https://x-access-token@github.com/Mr-Kondo/docling-benchmark.git"}
+    assert sent_to and set(sent_to) == {URL}
     assert "env" not in names  # トークン入りの環境は、カーネルに残さない
+    assert "s3cret" not in capsys.readouterr().out  # 上書き前の URL は表示しない
+
+
+@pytest.mark.parametrize("origin", [None, "https://github.com/other/repo.git"])
+def test_the_token_is_not_sent_when_git_rewrites_the_url(tmp_path, monkeypatch, origin):
+    rewrite = "https://mirror.example.invalid/x.git"
+    cell, names, sent_to = fetch_cell(tmp_path, monkeypatch, origin=origin, rewrite=rewrite)
+    with pytest.raises(AssertionError):
+        exec(cell, names)
+    assert sent_to == []
+
+
+def test_a_failed_fetch_does_not_leave_the_token_behind(tmp_path, monkeypatch):
+    origin = "https://github.com/other/repo.git"
+    cell, names, _ = fetch_cell(tmp_path, monkeypatch, origin=origin, fail_on="fetch")
+    with pytest.raises(subprocess.CalledProcessError):
+        exec(cell, names)
+    assert "env" not in names
 
 
 def test_a_failed_setup_stops_the_notebook():
@@ -89,16 +123,20 @@ def test_a_failed_setup_stops_the_notebook():
         exec(cell, {})
 
 
-@pytest.mark.parametrize(("code", "stops"), [(0, False), (1, False), (2, True)])
-def test_the_run_cell_stops_unless_this_run_made_a_report(tmp_path, monkeypatch, code, stops):
+@pytest.mark.parametrize(
+    ("code", "reported", "stops"), [(0, True, False), (1, True, False), (1, False, True), (2, False, True)]
+)
+def test_the_run_cell_stops_unless_this_run_made_a_report(tmp_path, monkeypatch, code, reported, stops):
     work = tmp_path / "work"
     run_dir = work / "feedback" / "runs" / "r1"
     (run_dir / "report").mkdir(parents=True)
-    (run_dir / "report" / "report.html").write_text("")
-    (run_dir / "report.html").write_text("")
-    lines = ["2026-12-27 10:00:00,000 INFO run: feedback/runs/r1\n"]
-    if not stops:
-        lines.append("2026-12-27 10:00:01,000 INFO docling x run: y p1 r1: ok 1.0s\n")  # 文書名に run: がある
+    (run_dir / "report" / "report.html").write_text("")  # 前の回の報告
+    lines = [
+        "2026-12-27 10:00:00,000 INFO run: feedback/runs/r1\n",
+        "2026-12-27 10:00:01,000 INFO docling x report: y p1 r1: ok 1.0s\n",  # 文書名に report: がある
+    ]
+    if reported:
+        lines.append("2026-12-27 10:00:02,000 INFO report: feedback/runs/r1/report/report.html\n")
 
     class Process:
         def __init__(self, *args, **kwargs):

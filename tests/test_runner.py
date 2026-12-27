@@ -3,8 +3,11 @@
 import fcntl
 import itertools
 import json
+import logging
 import pathlib
 import shutil
+import subprocess
+import sys
 
 import pypdfium2
 import pytest
@@ -329,33 +332,45 @@ def test_ground_truth_is_checked_before_the_run_and_evaluated_after(tmp_path, se
     assert "B: Docling 標準" in report.read_text(encoding="utf-8")
 
 
-def test_a_worker_left_running_blocks_a_resume(tmp_path, setup, world):
-    assert runner.run(setup(), spawn=world.spawn) == 0
-    run_dir = run_dir_of(tmp_path)
-    with open(run_dir / "worker.lock", "a") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)  # 親だけが止まり、worker が残っている状態
+def test_a_worker_keeps_the_run_locked_after_its_parent_is_gone(tmp_path, setup, world, monkeypatch):
+    """親が終わった（落ちた）後も、起動した worker が生きている間は再開を断る。"""
+    children, real_popen = [], subprocess.Popen
+
+    class Orphaning:  # worker の代わりに、親より長く生きる子を同じ pass_fds で起動する。
+        def __init__(self, pass_fds):
+            sleep = [sys.executable, "-c", "import time; time.sleep(60)"]
+            children.append(real_popen(sleep, pass_fds=pass_fds))
+            self.stdout, self.returncode = iter([]), 0
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+    def popen(command, *args, **kwargs):
+        if "worker" in command:
+            return Orphaning(kwargs.get("pass_fds", ()))
+        return real_popen(command, *args, **kwargs)
+
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    try:
+        runner.run(setup())
+        run_dir = run_dir_of(tmp_path)
         with pytest.raises(ConfigError, match="実行中"):
             runner.run(setup(), run_dir.name, spawn=world.spawn)
+    finally:
+        for child in children:
+            child.kill()
+            child.wait()
+    assert runner.run(setup(), run_dir.name, spawn=world.spawn) == 0
 
 
-def test_the_worker_holds_its_own_lock(tmp_path, setup, world):
-    held = []
-
-    class Probe(Fake):
-        def convert_page(self, path, page_no):
-            with open(path.parents[1] / "worker.lock", "a") as handle:
-                try:
-                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    held.append(False)
-                except BlockingIOError:
-                    held.append(True)
-            return super().convert_page(path, page_no)
-
-    def spawn(run_dir, method):
-        return runner.run_worker(run_dir, method, factory=lambda name, config: Probe(name, world))
-
-    assert runner.run(setup(), spawn=spawn) == 0
-    assert held == [True, True]
+def test_the_report_is_announced_after_it_is_written(tmp_path, setup, world, caplog):
+    caplog.set_level(logging.INFO)
+    assert runner.run(setup(), spawn=world.spawn) == 0
+    report = run_dir_of(tmp_path) / "report" / "report.html"
+    assert report.is_file() and f"report: {report}" in caplog.messages
 
 
 def test_restore_does_not_overwrite_a_run_restored_meanwhile(tmp_path):
@@ -377,6 +392,9 @@ def test_restore_rejects_symlinks_and_names_that_leave_the_run(tmp_path):
     with pytest.raises(ConfigError, match="シンボリックリンク"):
         runner._restore(tmp_path / "mirror", "r1", run_dir)
     (source / "link").unlink()
+    (tmp_path / "mirror" / "r2").symlink_to(source)  # run のフォルダー自体がリンク
+    with pytest.raises(ConfigError, match="シンボリックリンク"):
+        runner._restore(tmp_path / "mirror", "r2", run_dir.with_name("r2"))
     (source / "run.json").write_text('{"inputs": [{"doc_id": "..", "file": "x.pdf"}]}')
     with pytest.raises(ConfigError, match="名前"):
         runner._restore(tmp_path / "mirror", "r1", run_dir)

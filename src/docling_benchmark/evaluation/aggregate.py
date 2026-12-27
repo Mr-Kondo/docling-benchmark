@@ -68,7 +68,8 @@ def _checked_truth(data: dict, doc_id: str, n_pages: int) -> dict:
             _check_element(element)
         for field in page["fields"]:
             _require(isinstance(field["key"], str) and isinstance(field["value"], str), f"項目は文字列: {field}")
-    _require(isinstance(data["category"], str) and isinstance(data["variant"], str), "category と variant は文字列")
+    for key in ("category", "variant"):  # all は、集計の合計に使う。
+        _require(isinstance(data[key], str) and data[key] != "all", f"{key} は all 以外の文字列: {data[key]!r}")
     by_number = {page["page_no"]: page for page in data["pages"]}
     return {"category": data["category"], "variant": data["variant"], "pages": by_number}
 
@@ -162,7 +163,7 @@ def _page_row(run_dir: Path, method: str, doc: dict, page_no: int, repetitions: 
     name = f"{method}/{doc['doc_id']}/p{page_no:03d}"
     records = [_read(run_dir / "pages" / f"{name}_r{rep}.json") for rep in range(1, repetitions + 1)]
     first = records[0] or {}
-    if first.get("status") in _SUCCESS and not artifacts_intact(run_dir, first, 1):
+    if first.get("status") in _SUCCESS and not artifacts_intact(run_dir, first, name, 1):
         _log.warning("成果物が欠けているか、内容が違うので失敗にします: %s", name)
         first = records[0] = first | {"status": "failed"}
     # 「running」のまま残った記録は中断なので、未実行に数える。
@@ -225,7 +226,8 @@ def _summarize(rows: list[dict], methods: list[str], loads: dict) -> list[dict]:
         own = [r for r in rows if r["method"] == method]
         times = [load["load_s"] for load in loads.get(method, {}).get("loads", [])]
         summary.append(_aggregate(method, "all", "all", "all", own, _median(times)))
-        for variant in sorted({r["variant"] for r in own}):  # デジタルとスキャンは、分けた合計も出す。
+        # デジタルとスキャンは、分けた合計も出す（正解の無いページは、種類が分からないので入れない）。
+        for variant in sorted({r["variant"] for r in own} - {"unknown"}):
             selected = [r for r in own if r["variant"] == variant]
             summary.append(_aggregate(method, "all", "all", variant, selected, _median(times)))
         for category, variant in groups:

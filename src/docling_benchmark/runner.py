@@ -6,6 +6,7 @@
 
 import contextlib
 import fcntl
+import functools
 import importlib.metadata
 import json
 import logging
@@ -51,7 +52,6 @@ _GAVE_UP = {
 
 def run(config: dict, run_id: str | None = None, spawn=None) -> int:
     """新しい run を実行する。run_id があれば再開する。終了コードを返す。"""
-    spawn = spawn or _spawn_process
     settings = config["benchmark"]
     mirror = _mirror_of(config)
     if run_id is None:
@@ -61,9 +61,9 @@ def run(config: dict, run_id: str | None = None, spawn=None) -> int:
         run_dir = Path(settings["output_dir"]) / run_id
         if not (run_dir / "run.json").is_file():
             _restore(mirror, run_id, run_dir)
-    with _locked(run_dir):
-        with _locked(run_dir, "worker.lock"):  # 親だけが止まって worker が残っていたら、ここで断る。
-            pass
+    with _locked(run_dir) as lock:
+        # worker もロックを受け継ぐので、親だけが止まっても、worker が残る間は再開できない。
+        spawn = spawn or functools.partial(_spawn_process, lock_fd=lock.fileno())
         if run_id is not None:
             _update_for_resume(run_dir, config)
             inputs = _read_json(run_dir / "run.json")["inputs"]
@@ -79,7 +79,7 @@ def run(config: dict, run_id: str | None = None, spawn=None) -> int:
                 _mark_crashed(run_dir, method, code)
             _sync(run_dir, mirror)
         evaluate_run(run_dir, settings["ground_truth_dir"])
-        write_report(run_dir)
+        _log.info("report: %s", write_report(run_dir))  # Notebook は、この行で今回の報告と判断する。
         _sync(run_dir, mirror)
         return _exit_code(run_dir, settings["methods"])
 
@@ -87,11 +87,6 @@ def run(config: dict, run_id: str | None = None, spawn=None) -> int:
 def run_worker(run_dir: Path, method_name: str, factory=create) -> int:
     """1方式の未完了のページを処理する。条件が違えば何も処理せず 2 を返す。"""
     run_dir = Path(run_dir)
-    with _locked(run_dir, "worker.lock"):
-        return _work(run_dir, method_name, factory)
-
-
-def _work(run_dir: Path, method_name: str, factory) -> int:
     info = _read_json(run_dir / "run.json")
     config = info["config"]
     mirror = _mirror_of(config)
@@ -237,7 +232,8 @@ def _targets(run_dir: Path, method: str, info: dict) -> list[tuple]:
                 targets.append((doc, page_no, rep, 1))
                 continue
             status = record.get("status")
-            if status == "unsupported" or (status in _SUCCESS and artifacts_intact(run_dir, record, rep)):
+            stem = f"{method}/{doc['doc_id']}/{_page_name(page_no)}"
+            if status == "unsupported" or (status in _SUCCESS and artifacts_intact(run_dir, record, stem, rep)):
                 continue
             # 読めない記録も、失敗1回と数える。
             failures = max(record.get("attempts", 1), 1)
@@ -401,7 +397,7 @@ def _restore(mirror: Path | None, run_id: str, run_dir: Path) -> None:
     source = mirror / run_id if mirror else None
     if source is None or not (source / "run.json").is_file():
         raise ConfigError(f"run がありません（手元にもミラーにも無い）: {run_id}")
-    if any(path.is_symlink() for path in source.rglob("*")):
+    if source.is_symlink() or any(path.is_symlink() for path in source.rglob("*")):
         raise ConfigError(f"ミラーの run にシンボリックリンクがあります: {source}")
     names = [name for doc in _read_json(source / "run.json")["inputs"] for name in (doc["doc_id"], doc["file"])]
     if any(name == ".." or name != Path(name).name for name in names):
@@ -431,7 +427,7 @@ def _sync(run_dir: Path, mirror: Path | None) -> None:
         relative = path.relative_to(run_dir)
         return relative.parts[0] == "pages" or relative.name == "run.json"
 
-    files = [p for p in run_dir.rglob("*") if p.is_file() and p.name not in ("lock", "worker.lock") and p.suffix != ".tmp"]
+    files = [p for p in run_dir.rglob("*") if p.is_file() and p.name != "lock" and p.suffix != ".tmp"]
     try:
         for path in sorted(files, key=lambda p: (is_record(p), p)):
             target = target_root / path.relative_to(run_dir)
@@ -449,23 +445,25 @@ def _sync(run_dir: Path, mirror: Path | None) -> None:
 
 
 @contextlib.contextmanager
-def _locked(run_dir: Path, name: str = "lock"):
-    with open(run_dir / name, "a") as handle:
+def _locked(run_dir: Path):
+    with open(run_dir / "lock", "a") as handle:
         try:
             fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:
             raise ConfigError(f"この run は実行中です（二重起動）: {run_dir.name}") from exc
-        yield
+        yield handle
 
 
-def _spawn_process(run_dir: Path, method: str) -> int:
+def _spawn_process(run_dir: Path, method: str, lock_fd: int) -> int:
     """worker を別プロセスで動かし、出力を logs/<method>.log と標準エラーに出す。"""
     log = run_dir / "logs" / f"{method}.log"
     log.parent.mkdir(exist_ok=True)
     command = [sys.executable, "-m", "docling_benchmark", "worker", "--run", str(run_dir), "--method", method]
     with (
         open(log, "a", encoding="utf-8") as handle,
-        subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace") as process,
+        subprocess.Popen(
+            command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", pass_fds=(lock_fd,)
+        ) as process,
     ):
         for line in process.stdout:
             handle.write(line)

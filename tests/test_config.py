@@ -54,12 +54,20 @@ def test_yaml_and_set_override_the_defaults(tmp_path):
         "docling.ocr_languages=[]",
         "hybrid.rules.garbled_text.max_ratio=.nan",
         "hybrid.rules.sparse_text.max_chars=-1",
+        "hybrid.rules.overlap.max_iou=1.1",
+        "hybrid.rules.low_confidence.min_mean_score=1.5",
     ],
 )
 def test_unknown_keys_names_and_wrong_types_are_errors(tmp_path, override):
     path = write(tmp_path, "benchmark.yaml", "{}\n")
     with pytest.raises(ConfigError):
         load_config(path, [override])
+
+
+def test_a_huge_integer_is_checked_without_converting_it_to_float(tmp_path):
+    path = write(tmp_path, "benchmark.yaml", "{}\n")
+    digits = "9" * 320
+    assert load_config(path, [f"benchmark.repetitions={digits}"])["benchmark"]["repetitions"] == int(digits)
 
 
 @pytest.mark.parametrize(("text", "value"), [("true", True), ("false", False), ("auto", "auto")])

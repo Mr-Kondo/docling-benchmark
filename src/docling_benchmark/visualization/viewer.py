@@ -69,7 +69,7 @@ def _method_column(run_dir: Path, method: str, doc_id: str, page_no: int, image,
     record = _read(run_dir / "pages" / f"{name}_r1.json")
     if record is None:
         return title + "<p>未実行</p>"
-    if record["status"] in ("ok", "partial") and not artifacts_intact(run_dir, record, 1):
+    if record["status"] in ("ok", "partial") and not artifacts_intact(run_dir, record, name, 1):
         return title + "<p>成果物が欠けているか、内容が違います（失敗として扱います）</p>"
     elements = (_read(run_dir / "common" / f"{name}.json") or {}).get("elements", [])
     seconds = record.get("seconds")

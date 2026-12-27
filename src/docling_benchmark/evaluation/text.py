@@ -97,10 +97,10 @@ def _same_line_candidates(elements: list[dict]) -> list[str]:
                 cells = [c for c in table["cells"] if c["row"] <= row < c["row"] + c["row_span"]]
                 lines.append(_normalize_value(" ".join(c["text"] for c in sorted(cells, key=lambda c: c["col"]))))
             continue
-        text = element.get("text", "")
-        lines += [_normalize_value(line) for line in text.split("\n")]
-        if text and "\n" not in text.strip() and element.get("bbox"):  # 複数行の要素は、行ごとにだけ比べる。
-            boxed.append((element["bbox"], _normalize_value(text)))
+        parts = element.get("text", "").strip().splitlines()
+        lines += [_normalize_value(line) for line in parts]
+        if len(parts) == 1 and element.get("bbox"):  # 複数行の要素は、行ごとにだけ比べる。
+            boxed.append((element["bbox"], _normalize_value(parts[0])))
     for i, (a, text_a) in enumerate(boxed):
         for b, text_b in boxed[i + 1 :]:
             if min(a[3], b[3]) - max(a[1], b[1]) >= 0.5 * max(a[3] - a[1], b[3] - b[1]):

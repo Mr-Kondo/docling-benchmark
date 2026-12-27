@@ -92,6 +92,16 @@ _POSITIVE = (
     "granite_v2.dpi",
     "granite_v2.max_new_tokens",
 )
+# 割合と確信度。1 を超えると、規則が発火しない。
+_UNIT = (
+    "hybrid.rules.sparse_text.min_ink_ratio",
+    "hybrid.rules.garbled_text.max_ratio",
+    "hybrid.rules.table_inconsistent.max_empty_cell_ratio",
+    "hybrid.rules.overlap.max_iou",
+    "hybrid.rules.low_confidence.min_mean_score",
+    "hybrid.blank.max_ink_ratio",
+    "hybrid.accept.max_garbled_ratio",
+)
 # 可変の参照（main やタグ）だと、再開の途中で重みが変わり得る。
 _COMMITS = (
     "granite_v2.revisions.500m",
@@ -130,7 +140,7 @@ def _checked(value, default, key: str):
         ok = isinstance(value, bool)
     elif isinstance(default, (int, float)):
         ok = isinstance(value, (int, float) if isinstance(default, float) else int) and not isinstance(value, bool)
-        ok = ok and math.isfinite(value) and value >= 0  # NaN は比較が常に偽になり、規則が発火しない。
+        ok = ok and 0 <= value < math.inf  # NaN は比較が常に偽になり、規則が発火しない。
     elif isinstance(default, list):
         # 空だと、何も測らずに成功したように見える。
         ok = isinstance(value, list) and bool(value) and all(isinstance(v, str) and v for v in value)
@@ -140,6 +150,8 @@ def _checked(value, default, key: str):
         ok = all(v in _CHOICES[key] for v in (value if isinstance(value, list) else [value]))
     if ok and key in _POSITIVE:
         ok = value is None or value > 0
+    if ok and key in _UNIT:
+        ok = value <= 1
     if ok and key in _COMMITS:
         ok = bool(re.fullmatch(r"[0-9a-f]{40}", value))
     if not ok:
