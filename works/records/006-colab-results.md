@@ -33,7 +33,7 @@
 - 段階3は `quotation_ja_scan.pdf` だけを置いたフォルダーを入力にし、A を `float16`、`float32` の順に実行した。
   指定は `--methods granite_v2 --set granite_v2.model_size=2b --set granite_v2.dtype=<型>`。
 - VRAM は PyTorch の割当のピーク、RAM はワーカーの RSS の最大（どちらも MiB）。
-- 指標は評価の規則の版 1 で計算した。版 2（負の符号を区別）で再計算しても、値は同じだった。
+- 指標は評価の規則の版 1 で計算した。版 2（負の符号を区別し、数値の途中の一致を除く）で再計算しても、値は同じだった。
 - 消費した compute units は約1.0。
   計測の後に T4 のセッションを止め、`colab sessions` で有効なものが無いと確かめた。
 

@@ -10,9 +10,9 @@ _ZERO_WIDTH = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff"))
 _SPACE_AT_CJK = re.compile(f"(?<=[{_CJK}]) | (?=[{_CJK}])")
 _TOKEN = re.compile(f"[{_CJK}]|[^\\s{_CJK}]+")
 _THOUSANDS = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
-_MINUS_MARK = re.compile(r"[△▲] ?(?=\d)")
-_SIGN_POSITION = r"(?<![0-9A-Za-z%])"  # 直前が英数字や % の「-」は、日付や範囲の区切り。
-_NUMBER = re.compile(rf"(?:{_SIGN_POSITION}-)?\d+(?:\.\d+)?")
+# 負の符号は △▲ か、直前が英数字や % でない「-」（日付、型番、範囲の区切りは符号にしない）。
+_SIGN = re.compile(r"(?:[△▲] ?|(?<![0-9A-Za-z%])-)(?=\d)")
+_NUMBER = re.compile("\u2212?\\d+(?:\\.\\d+)?")
 
 
 def normalize(text: str) -> str:
@@ -65,8 +65,8 @@ def omission_and_hallucination(reference: str, hypothesis: str) -> tuple[float |
 
 
 def _normalize_value(text: str) -> str:
-    """数値と項目は、桁区切りのカンマを除き、△▲ を負の符号にそろえて比べる。"""
-    return _MINUS_MARK.sub("-", _THOUSANDS.sub("", normalize(text)))
+    """数値と項目は、桁区切りのカンマを除き、負の符号を U+2212（N の後には残らない文字）にそろえて比べる。"""
+    return _SIGN.sub("\u2212", _THOUSANDS.sub("", normalize(text)))
 
 
 def numbers_prf(reference: str, hypothesis: str) -> dict:
@@ -81,11 +81,11 @@ def numbers_prf(reference: str, hypothesis: str) -> dict:
 
 
 def _has_value(haystack: str, value: str) -> bool:
-    """数字で始まるか終わる値は、その側の隣が数字でなく、直前が負の符号でない位置だけを一致とする。"""
+    """数字で始まるか終わる値は、数値の途中（隣が数字や小数点に続く数字、直前が負の符号）では一致としない。"""
     if not value:
         return False
-    before = rf"(?<!\d)(?<!{_SIGN_POSITION}-)" if value[0].isdigit() else ""
-    after = r"(?!\d)" if value[-1].isdigit() else ""
+    before = "(?<![\\d\u2212])(?<!\\d\\.)" if value[0].isdigit() else ""
+    after = r"(?!\d|\.\d)" if value[-1].isdigit() else ""
     return re.search(before + re.escape(value) + after, haystack) is not None
 
 
