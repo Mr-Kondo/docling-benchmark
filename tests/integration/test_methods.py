@@ -1,4 +1,4 @@
-"""A と B の結合テスト（I-01、I-02、I-04）。実モデルを使うので、RUN_MODEL_TESTS=1 のときだけ動く。"""
+"""A、B、C の結合テスト（I-01〜I-04）。実モデルを使うので、RUN_MODEL_TESTS=1 のときだけ動く。"""
 
 import os
 from pathlib import Path
@@ -20,6 +20,7 @@ from docling_benchmark.config import DEFAULTS, load_config
 from docling_benchmark.evaluation.structure import iou
 from docling_benchmark.normalization import to_common
 from docling_benchmark.pipelines import create
+from docling_benchmark.pipelines.hybrid import Hybrid
 
 CONFIGS = Path(__file__).resolve().parents[2] / "configs"
 ROWS = [
@@ -149,3 +150,16 @@ def test_i04_png_and_second_pdf_page(request, inputs, name, file, page_no):
     assert common["page"]["height"] == pytest.approx(A4[1], abs=1)
     if name == "granite_method":
         assert "<doclang" in output.raw
+
+
+def test_i03_hybrid_calls_a_when_a_rule_fires(inputs, docling_method, granite_method):
+    folder, _ = inputs
+    config = settings()
+    config["hybrid"]["rules"]["low_confidence"]["min_mean_score"] = 1.01  # しきい値を上書きして発火させる
+    output = Hybrid(config, docling=docling_method, granite=granite_method).convert_page(folder / "quote.pdf", 2)
+    info = output.info["hybrid"]
+    assert info["rules"] == ["low_confidence"] and info["a_called"] and info["a_succeeded"]
+    assert info["adopted"] == "granite_v2", info["rejections"]
+    assert output.status == "ok" and output.common["source"] == "granite_v2"
+    assert {element["source"] for element in output.common["elements"]} == {"granite_v2"}
+    assert "<doclang" in output.raw["granite_v2"] and output.raw["docling"]["pages"]

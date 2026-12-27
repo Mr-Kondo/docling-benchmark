@@ -6,6 +6,8 @@ from typing import Protocol
 
 from docling_core.types.doc import ContentLayer
 
+from ..normalization import to_common
+
 
 @dataclass
 class PageOutput:
@@ -32,6 +34,14 @@ def count_elements(document) -> int:
     """本文と柱（furniture）の要素の数。"""
     layers = {ContentLayer.BODY, ContentLayer.FURNITURE}
     return sum(1 for _ in document.iterate_items(traverse_pictures=True, included_content_layers=layers))
+
+
+def common_of(output: PageOutput, doc_id: str, page_no: int, method: str) -> dict | None:
+    """方式の出力の共通形式。方式が持たなければ document から作る。"""
+    if output.common is not None or output.document is None:
+        return output.common
+    common = to_common(output.document, doc_id=doc_id, page_no=page_no, method=method)
+    return common | {"warnings": list(output.warnings)}
 
 
 def decide_status(conversion: str, n_elements: int) -> str:

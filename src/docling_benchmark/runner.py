@@ -33,9 +33,8 @@ from .environment import (
 from .evaluation.aggregate import evaluate_run, load_ground_truth
 from .evaluation.text import normalize, page_text
 from .inputs import copy_inputs, discover, doc_id_of, image_warnings, render_page, sha256_of
-from .normalization import to_common
 from .pipelines import create
-from .pipelines.base import PageOutput
+from .pipelines.base import PageOutput, common_of
 
 _log = logging.getLogger(__name__)
 _SUCCESS = ("ok", "partial")
@@ -176,7 +175,7 @@ def _run_page(run_dir: Path, method, name: str, doc: dict, page_no: int, rep: in
         info=output.info,
     )
     try:
-        common = _common(output, doc["doc_id"], page_no, name)
+        common = common_of(output, doc["doc_id"], page_no, name)
         if rep == 1:
             stem = f"{name}/{doc['doc_id']}/{_page_name(page_no)}"
             _save_outputs(run_dir, stem, output, common, record["artifacts"])
@@ -190,13 +189,6 @@ def _run_page(run_dir: Path, method, name: str, doc: dict, page_no: int, rep: in
         empty_cache()
     _write_json(path, record)
     _log.info("%s %s p%d r%d: %s %.1fs", name, doc["doc_id"], page_no, rep, record["status"], seconds)
-
-
-def _common(output: PageOutput, doc_id: str, page_no: int, method: str) -> dict | None:
-    if output.common is not None or output.document is None:
-        return output.common
-    common = to_common(output.document, doc_id=doc_id, page_no=page_no, method=method)
-    return common | {"warnings": list(output.warnings)}
 
 
 def _save_outputs(run_dir: Path, stem: str, output: PageOutput, common: dict | None, artifacts: dict) -> None:
