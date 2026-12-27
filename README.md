@@ -16,6 +16,20 @@ Google Colab の T4 を想定し、処理は Python、条件の指定と表示�
 [Colab で開く](https://colab.research.google.com/github/Mr-Kondo/docling-benchmark/blob/main/notebooks/benchmark.ipynb)
 （非公開リポジトリなので、Colab に GitHub の読み取りを許可します）
 
+## 実測結果（T4）
+
+合成データ12ページ（eval）の平均です。条件と全指標は [records/006](works/records/006-colab-results.md)、方式の選び方は
+[records/007](works/records/007-extension-decision.md) にあります。
+
+| 方式 | CER（デジタル） | CER（走査） | 秒/ページ | VRAM ピーク |
+| ---- | --------------- | ----------- | --------- | ----------- |
+| A    | 0.011           | 0.018       | 11.4      | 2.4 GB      |
+| B    | 0.174           | 0.578       | 1.3       | 1.7 GB      |
+| C    | 0.174           | 0.018       | 7.1       | 3.7 GB      |
+
+- 走査は A が正確。デジタルは B が速く、表も正確。ただし2段組などでは、読み順を誤ることがある。
+- C は走査ページだけ A を呼ぶ。合計時間は、デジタルが約15%を超えると A より短い。
+
 ## 手元で使う
 
 Python 3.13 と [uv](https://docs.astral.sh/uv/) が必要です。
@@ -76,8 +90,11 @@ uv run python scripts/generate_report.py --run feedback/runs/<run ID>
 [`configs/`](configs/) の YAML を使います。`--set 区分.キー=値` で上書きできます。
 
 ```bash
-uv run python scripts/run_benchmark.py --set granite_v2.model_size=2b --set granite_v2.dtype=float16
+uv run python scripts/run_benchmark.py --set granite_v2.model_size=2b
 ```
+
+`granite_v2.dtype` の既定は `auto`（BF16 に対応する GPU は `bfloat16`、他は `float32`）です。
+T4 で 2B を `float16` にすると、出力が壊れて失敗します（[実測](works/records/006-colab-results.md)）。
 
 ## 開発
 
@@ -94,7 +111,8 @@ uv run pytest
 
 ## 制限
 
-- Colab の T4 での比較と 2B モデルは、まだ実機で確かめていない。
+- 2B は T4 で1ページだけ確かめた。
+- Notebook のブラウザー操作（Secrets、Drive、表示の部品）は確かめていない。
 - データは小さい合成文書である（eval 12ページ）。結果を実際の業務文書に当てはめるには、追加の評価が必要である。
 - Colab の T4 は BF16 を使えないので、既定は float32 である。
 - A の速度と精度は、ページの描画の DPI（既定 144）で変わる。
