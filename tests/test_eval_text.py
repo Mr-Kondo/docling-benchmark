@@ -92,6 +92,33 @@ def test_numbers_are_not_evaluated_without_any_number():
     assert numbers_prf("abc", "def") == {"precision": None, "recall": None, "f1": None}
 
 
+@pytest.mark.parametrize(
+    ("reference", "hypothesis", "f1"),
+    [
+        ("値引き -1,500 円", "値引き 1,500 円", 0.0),
+        ("-40〜150 ℃", "40〜150 ℃", 0.5),
+        ("△1,500", "-1,500", 1.0),
+        ("▲ 1,500", "\u22121,500", 1.0),
+        ("2026-12-27 型番 A-12 電話 03-1234 10%-20", "2026 12 27 型番 A 12 電話 03 1234 10 20", 1.0),
+    ],
+)
+def test_numbers_keep_the_minus_sign(reference, hypothesis, f1):
+    assert numbers_prf(reference, hypothesis)["f1"] == f1
+
+
+@pytest.mark.parametrize(
+    ("value", "text", "recall"),
+    [
+        ("56,400", "合計 -56,400 円", 0.0),
+        ("56,400", "合計 △56,400 円", 0.0),
+        ("-56,400", "合計 △ 56,400 円", 1.0),
+        ("12", "型番 A-12", 1.0),
+    ],
+)
+def test_field_values_keep_the_minus_sign(value, text, recall):
+    assert field_scores([{"key": "合計", "value": value}], [el(text)])["value_recall"] == recall
+
+
 FIELD = [{"key": "合計", "value": "56,400"}]
 
 

@@ -1,4 +1,4 @@
-"""文字の指標（評価の規則の版 1）。"""
+"""文字の指標（評価の規則の版 2）。"""
 
 import re
 import unicodedata
@@ -10,7 +10,9 @@ _ZERO_WIDTH = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff"))
 _SPACE_AT_CJK = re.compile(f"(?<=[{_CJK}]) | (?=[{_CJK}])")
 _TOKEN = re.compile(f"[{_CJK}]|[^\\s{_CJK}]+")
 _THOUSANDS = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
-_NUMBER = re.compile(r"\d+(?:\.\d+)?")
+_MINUS_MARK = re.compile(r"[△▲] ?(?=\d)")
+_SIGN_POSITION = r"(?<![0-9A-Za-z%])"  # 直前が英数字や % の「-」は、日付や範囲の区切り。
+_NUMBER = re.compile(rf"(?:{_SIGN_POSITION}-)?\d+(?:\.\d+)?")
 
 
 def normalize(text: str) -> str:
@@ -63,8 +65,8 @@ def omission_and_hallucination(reference: str, hypothesis: str) -> tuple[float |
 
 
 def _normalize_value(text: str) -> str:
-    """数値と項目は、桁区切りのカンマを除いて比べる。"""
-    return _THOUSANDS.sub("", normalize(text))
+    """数値と項目は、桁区切りのカンマを除き、△▲ を負の符号にそろえて比べる。"""
+    return _MINUS_MARK.sub("-", _THOUSANDS.sub("", normalize(text)))
 
 
 def numbers_prf(reference: str, hypothesis: str) -> dict:
@@ -79,10 +81,10 @@ def numbers_prf(reference: str, hypothesis: str) -> dict:
 
 
 def _has_value(haystack: str, value: str) -> bool:
-    """数字で始まるか終わる値は、その側の隣が数字でない位置だけを一致とする。"""
+    """数字で始まるか終わる値は、その側の隣が数字でなく、直前が負の符号でない位置だけを一致とする。"""
     if not value:
         return False
-    before = r"(?<!\d)" if value[0].isdigit() else ""
+    before = rf"(?<!\d)(?<!{_SIGN_POSITION}-)" if value[0].isdigit() else ""
     after = r"(?!\d)" if value[-1].isdigit() else ""
     return re.search(before + re.escape(value) + after, haystack) is not None
 
