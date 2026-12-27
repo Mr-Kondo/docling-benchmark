@@ -69,7 +69,8 @@ def _checked_truth(data: dict, doc_id: str, n_pages: int) -> dict:
         for field in page["fields"]:
             _require(isinstance(field["key"], str) and isinstance(field["value"], str), f"項目は文字列: {field}")
     for key in ("category", "variant"):  # all は、集計の合計に使う。
-        _require(isinstance(data[key], str) and data[key] != "all", f"{key} は all 以外の文字列: {data[key]!r}")
+        reserved = ("all", "unknown")  # 集計の合計と、正解の無いページの印に使う
+        _require(isinstance(data[key], str) and data[key] not in reserved, f"{key} は {reserved} 以外の文字列: {data[key]!r}")
     by_number = {page["page_no"]: page for page in data["pages"]}
     return {"category": data["category"], "variant": data["variant"], "pages": by_number}
 

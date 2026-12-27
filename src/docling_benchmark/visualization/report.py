@@ -133,7 +133,7 @@ def tables_html(run_dir) -> str:
         + "<h2>デジタルとスキャン</h2>" + _summary_tables(split, True)
         + "<h2>共通ページ（全方式が成功し、正解がある）</h2>" + _summary_tables(common, True)
         + "<h2>文書の種類と変種</h2>" + _summary_tables(grouped, True)
-        + "<h2>成功でないページ</h2>" + _failures(Path(run_dir), pages)
+        + "<h2>成功でないページ（1回目の実行）</h2>" + _failures(Path(run_dir), pages)
     )
 
 

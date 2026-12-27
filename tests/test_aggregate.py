@@ -192,6 +192,8 @@ def test_ground_truth_tables_are_filled_like_the_common_format(tmp_path):
         ),
         lambda d: d.update(variant="all"),  # 集計の合計と区別できなくなる
         lambda d: d.update(category="all"),
+        lambda d: d.update(variant="unknown"),  # 正解の無いページの印と区別できなくなる
+        lambda d: d.update(category="unknown"),
     ],
 )
 def test_invalid_ground_truth_is_an_error(tmp_path, change):
