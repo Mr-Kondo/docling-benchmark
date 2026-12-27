@@ -34,7 +34,8 @@
   指定は `--methods granite_v2 --set granite_v2.model_size=2b --set granite_v2.dtype=<型>`。
 - VRAM は PyTorch の割当のピーク、RAM はワーカーの RSS の最大（どちらも MiB）。
 - 指標は評価の規則の版 1 で計算した。版 2（負の符号を区別し、数値の途中の一致を除く）で再計算しても、値は同じだった。
-- 消費した compute units は約1.0。
+- 利用者の指定どおり T4 を使い、A100 は使わなかった。残高のあるアカウントなので、約1.0 の compute units を消費した。
+  追加の購入はしていない。
   計測の後に T4 のセッションを止め、`colab sessions` で有効なものが無いと確かめた。
 
 ## 段階1: 環境と結合確認
@@ -44,8 +45,11 @@
   VRAM のピークは A 2404、B 1134、C 3218 MiB。C の RAM のピークは 2432 MiB。
 - I-01〜I-04: CUDA で 8 件が成功した。
 - dev の CER の平均は A 0.030、B 0.488、C 0.064。
-- 手元の CPU（Mac）と違うのは B だけ（CPU は 0.472）で、`report_ja_scan_medium` の段落の後半が読めなかった。
-  - CPU では EasyOCR の量子化の有無で出力は同じ（116文字）で、T4（79文字）と違った。原因は特定していない。
+- 手元の CPU（Mac）と指標が違うのは B だけ（dev の CER の平均は CPU 0.472、T4 0.488）で、走査の3ページ。
+  - CER（CPU → T4）: `report_ja_scan_medium` 0.492 → 0.636、`invoice_en_scan_medium` 0.456 → 0.435、
+    `invoice_en_scan_weak` 0.312 → 0.318。
+  - `report_ja_scan_medium` は、T4 で段落の後半が読めなかった。
+  - その段落は、CPU では EasyOCR の量子化の有無で同じ出力（116文字）になり、T4（79文字）と違った。原因は特定していない。
 
 ## 段階2: 3方式の比較（eval）
 

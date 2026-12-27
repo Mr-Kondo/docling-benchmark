@@ -9,3 +9,4 @@
 | 005  | [実装レビューの記録](005-implementation-review.md)    | 実装の指摘と採否              |
 | 006  | [Colab（T4）での実測](006-colab-results.md)           | 3方式の比較と 2B の試行       |
 | 007  | [方式の選び方と拡張の判断](007-extension-decision.md) | I7 の判断                     |
+| 008  | [効果検証レビューの記録](008-effect-review.md)        | I6・I7 とリリースの指摘と採否 |
