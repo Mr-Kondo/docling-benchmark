@@ -23,10 +23,8 @@ def table(*cells, rows=2, cols=2):
     return {"num_rows": rows, "num_cols": cols, "cells": [dict(zip(keys, c, strict=True)) for c in cells]}
 
 
-def fired(*elements, confidence=NORMAL, ink=0.05, status="ok", enable=(), disable=()):
+def fired(*elements, confidence=NORMAL, ink=0.05, status="ok", disable=()):
     settings = copy.deepcopy(SETTINGS)
-    for name in enable:
-        settings["rules"][name]["enabled"] = True
     for name in disable:
         settings["rules"][name]["enabled"] = False
     values = hybrid.signals({"elements": list(elements)}, confidence, ink)
@@ -123,12 +121,12 @@ def test_low_confidence(confidence, expected):
     assert fired(element(), confidence=confidence) == expected
 
 
-def test_no_text_layer_is_off_by_default_and_uses_parse_score():
+def test_no_text_layer_is_on_by_default_and_uses_parse_score():
     scanned = {"mean_score": 0.9, "parse_score": None}
-    assert fired(element(), confidence=scanned) == []
-    assert fired(element(), confidence=scanned, enable=("no_text_layer",)) == ["no_text_layer"]
-    assert fired(element(), enable=("no_text_layer",)) == []
-    assert fired(element(), confidence=None, enable=("no_text_layer",)) == []
+    assert fired(element(), confidence=scanned) == ["no_text_layer"]
+    assert fired(element(), confidence=scanned, disable=("no_text_layer",)) == []
+    assert fired(element()) == []
+    assert fired(element(), confidence=None) == []
 
 
 def test_disabled_rules_do_not_fire():
@@ -138,8 +136,8 @@ def test_disabled_rules_do_not_fire():
 def test_blank_page_fires_nothing():
     low = {"mean_score": 0.0, "parse_score": None}
     assert fired(confidence=low, ink=0.0004) == []
-    assert fired(confidence=low, ink=0.0005) == ["low_confidence"]
-    assert fired(confidence=low, ink=0.0004, status="failed") == ["b_failed", "low_confidence"]
+    assert fired(confidence=low, ink=0.0005) == ["low_confidence", "no_text_layer"]
+    assert fired(confidence=low, ink=0.0004, status="failed") == ["b_failed", "low_confidence", "no_text_layer"]
 
 
 def test_ink_ratio_counts_dark_pixels():

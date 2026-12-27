@@ -53,7 +53,7 @@ DEFAULTS = {
             "table_inconsistent": {"enabled": True, "max_empty_cell_ratio": 0.5},
             "overlap": {"enabled": True, "max_iou": 0.5},
             "low_confidence": {"enabled": True, "min_mean_score": 0.8},
-            "no_text_layer": {"enabled": False},
+            "no_text_layer": {"enabled": True},
         },
         "blank": {"max_ink_ratio": 0.0005},
         "accept": {

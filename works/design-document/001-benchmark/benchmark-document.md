@@ -130,7 +130,7 @@ rules:
   table_inconsistent: { enabled: true, max_empty_cell_ratio: 0.5 }
   overlap: { enabled: true, max_iou: 0.5 }
   low_confidence: { enabled: true, min_mean_score: 0.8 }
-  no_text_layer: { enabled: false }
+  no_text_layer: { enabled: true }
 blank: { max_ink_ratio: 0.0005 }
 accept:
   min_char_ratio: 0.5
@@ -195,15 +195,15 @@ flowchart TD
 
 C は `load()` で B と A の両方を読み込み、暖機は両方を1回ずつ行う。
 
-| 規則                 | 発火条件（初期値）                                                   |
-| -------------------- | -------------------------------------------------------------------- |
-| `b_failed`           | B が `failed` か `partial`                                           |
-| `sparse_text`        | 文字数 20 未満で、ページの暗い画素の割合が 0.01 以上                 |
-| `garbled_text`       | 異常文字の割合が 2% 超                                               |
-| `table_inconsistent` | 表の空セル率が 50% 超、またはセルが重なるか格子の外に出る            |
-| `overlap`            | 要素の組で IoU 0.5 超                                                |
-| `low_confidence`     | Docling のページ信頼度 `mean_score` が 0.8 未満（欠損と NaN は無視） |
-| `no_text_layer`      | B の `parse_score` が NaN（文字層が無い。初期値は無効）              |
+| 規則                 | 発火条件（初期値）                                                                                       |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| `b_failed`           | B が `failed` か `partial`                                                                               |
+| `sparse_text`        | 文字数 20 未満で、ページの暗い画素の割合が 0.01 以上                                                     |
+| `garbled_text`       | 異常文字の割合が 2% 超                                                                                   |
+| `table_inconsistent` | 表の空セル率が 50% 超、またはセルが重なるか格子の外に出る                                                |
+| `overlap`            | 要素の組で IoU 0.5 超                                                                                    |
+| `low_confidence`     | Docling のページ信頼度 `mean_score` が 0.8 未満（欠損と NaN は無視）                                     |
+| `no_text_layer`      | B の `parse_score` が NaN（文字層が無い。[dev の確認](../../records/004-dev-thresholds.md)で有効にした） |
 
 B が `ok` で要素が0件、暗い画素の割合が 0.0005 未満のページ（白紙）は、どの規則も発火させない。
 
