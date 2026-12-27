@@ -1,0 +1,21 @@
+name: release
+
+# VERSION が変わった main への push で、タグとリリースを作る。
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: VERSION のリリースを作る（作成済みなら何もしない）
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/release.sh

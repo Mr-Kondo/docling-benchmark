@@ -1,4 +1,4 @@
-"""文字の指標（評価の規則の版 1）。"""
+"""文字の指標（評価の規則の版 2）。"""
 
 import re
 import unicodedata
@@ -10,13 +10,21 @@ _ZERO_WIDTH = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff"))
 _SPACE_AT_CJK = re.compile(f"(?<=[{_CJK}]) | (?=[{_CJK}])")
 _TOKEN = re.compile(f"[{_CJK}]|[^\\s{_CJK}]+")
 _THOUSANDS = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
-_NUMBER = re.compile(r"\d+(?:\.\d+)?")
+# 負の符号は △▲ か、数字の前の「-」。英数字や % の直後（日付、型番）と、数字＋かな漢字1〜2字に続く「-」（9時30分-17時）は区切り。
+_KANA_KANJI = "[\u3040-\u30ff\u4e00-\u9fff]"
+_SIGN = re.compile(rf"(?:[△▲] ?|(?<![0-9A-Za-z%])(?<!\d{_KANA_KANJI})(?<!\d{_KANA_KANJI}{{2}})-)(?=\d)")
+_NUMBER = re.compile("\u2212?\\d+(?:\\.\\d+)?")
+
+
+def _unify(text: str) -> str:
+    """N のうち、日本語の隣の空白を除く前まで。"""
+    text = unicodedata.normalize("NFKC", text).replace("\u301c", "~").replace("\u2212", "-")
+    return " ".join(text.translate(_ZERO_WIDTH).split())
 
 
 def normalize(text: str) -> str:
     """文字の正規化 N。"""
-    text = unicodedata.normalize("NFKC", text).replace("\u301c", "~").replace("\u2212", "-")
-    return _SPACE_AT_CJK.sub("", " ".join(text.translate(_ZERO_WIDTH).split()))
+    return _SPACE_AT_CJK.sub("", _unify(text))
 
 
 def tokenize(text: str) -> list[str]:
@@ -63,8 +71,10 @@ def omission_and_hallucination(reference: str, hypothesis: str) -> tuple[float |
 
 
 def _normalize_value(text: str) -> str:
-    """数値と項目は、桁区切りのカンマを除いて比べる。"""
-    return _THOUSANDS.sub("", normalize(text))
+    """数値と項目は、桁区切りのカンマを除き、負の符号を U+2212（N の後には残らない文字）にそろえて比べる。"""
+    # 符号は、日本語の隣の空白を詰める前に見る（10,000円 -500円 の「-」は、空白があるので符号）。
+    signed = _SIGN.sub("\u2212", _unify(text))
+    return _THOUSANDS.sub("", _SPACE_AT_CJK.sub("", signed))
 
 
 def numbers_prf(reference: str, hypothesis: str) -> dict:
@@ -79,11 +89,11 @@ def numbers_prf(reference: str, hypothesis: str) -> dict:
 
 
 def _has_value(haystack: str, value: str) -> bool:
-    """数字で始まるか終わる値は、その側の隣が数字でない位置だけを一致とする。"""
+    """数字で始まるか終わる値は、数値の途中（隣が数字や小数点に続く数字、直前が負の符号）では一致としない。"""
     if not value:
         return False
-    before = r"(?<!\d)" if value[0].isdigit() else ""
-    after = r"(?!\d)" if value[-1].isdigit() else ""
+    before = "(?<![\\d\u2212])(?<!\\d\\.)" if value[0].isdigit() else ""
+    after = r"(?!\d|\.\d)" if value[-1].isdigit() else ""
     return re.search(before + re.escape(value) + after, haystack) is not None
 
 

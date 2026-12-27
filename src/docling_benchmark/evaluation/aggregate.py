@@ -1,4 +1,4 @@
-"""run の記録と共通形式から指標を計算し、集計する（規則の版 1）。"""
+"""run の記録と共通形式から指標を計算し、集計する（規則の版 2）。"""
 
 import csv
 import hashlib
@@ -11,7 +11,7 @@ from ..config import METHODS, ConfigError
 from ..records import load_common
 from . import structure, text
 
-RULES_VERSION = 1
+RULES_VERSION = 2
 _log = logging.getLogger(__name__)
 
 _SUCCESS = ("ok", "partial")
