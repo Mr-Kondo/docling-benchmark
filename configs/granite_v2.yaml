@@ -1,0 +1,8 @@
+# A: Granite Docling V2。revisions はモデルの commit を固定する。
+model_size: 500m
+revisions: {500m: 5c755096c2bda47ca448794fb842f758dd959a58, 2b: 1188de9c73d1944d15bbd03ea8691fffe9d1ac09}
+dtype: auto
+device: auto
+dpi: 144
+fine_route: auto
+max_new_tokens: null

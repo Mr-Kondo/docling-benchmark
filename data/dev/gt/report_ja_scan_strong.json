@@ -1,0 +1,290 @@
+{
+ "schema_version": 1,
+ "doc_id": "report_ja_scan_strong",
+ "lang": "ja",
+ "category": "report",
+ "variant": "scan_strong",
+ "source": "scripts/make_dataset.py seed=1",
+ "pages": [
+  {
+   "page_no": 1,
+   "elements": [
+    {
+     "type": "page_header",
+     "text": "社内資料",
+     "bbox": [
+      0.760646,
+      0.025481,
+      0.814938,
+      0.036634
+     ],
+     "table": null
+    },
+    {
+     "type": "title",
+     "text": "2026年5月 設備保全 月次報告書",
+     "bbox": [
+      0.057959,
+      0.071568,
+      0.478309,
+      0.104689
+     ],
+     "table": null
+    },
+    {
+     "type": "section_header",
+     "text": "1. 概況",
+     "bbox": [
+      0.061255,
+      0.135782,
+      0.131239,
+      0.153342
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "5月の設備稼働率は 97.8% で、4月から 1.2 ポイント改善した。計画外停止は2件で、いずれもセンサの配線の接触不良が原因だった。配線の固定を直した後は、再発していない。",
+     "bbox": [
+      0.062939,
+      0.139897,
+      0.884246,
+      0.196359
+     ],
+     "table": null
+    },
+    {
+     "type": "section_header",
+     "text": "2. 指標",
+     "bbox": [
+      0.066326,
+      0.21796,
+      0.13631,
+      0.235519
+     ],
+     "table": null
+    },
+    {
+     "type": "table",
+     "text": "",
+     "bbox": [
+      0.068156,
+      0.224096,
+      0.905356,
+      0.354187
+     ],
+     "table": {
+      "num_rows": 4,
+      "num_cols": 3,
+      "cells": [
+       {
+        "row": 0,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "指標"
+       },
+       {
+        "row": 0,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "4月"
+       },
+       {
+        "row": 0,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "5月"
+       },
+       {
+        "row": 1,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "稼働率"
+       },
+       {
+        "row": 1,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "96.6%"
+       },
+       {
+        "row": 1,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "97.8%"
+       },
+       {
+        "row": 2,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "計画外停止（件）"
+       },
+       {
+        "row": 2,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "4"
+       },
+       {
+        "row": 2,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "2"
+       },
+       {
+        "row": 3,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "保全工数（時間）"
+       },
+       {
+        "row": 3,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "132"
+       },
+       {
+        "row": 3,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "118"
+       }
+      ]
+     }
+    },
+    {
+     "type": "section_header",
+     "text": "3. 今後の対応",
+     "bbox": [
+      0.076431,
+      0.379699,
+      0.211869,
+      0.39928
+     ],
+     "table": null
+    },
+    {
+     "type": "list_item",
+     "text": "・配線の固定方法を手順書に追記する。",
+     "bbox": [
+      0.095045,
+      0.403203,
+      0.413012,
+      0.425462
+     ],
+     "table": null
+    },
+    {
+     "type": "list_item",
+     "text": "・予備センサの在庫を2個に増やす。",
+     "bbox": [
+      0.0964,
+      0.425902,
+      0.390222,
+      0.447415
+     ],
+     "table": null
+    },
+    {
+     "type": "list_item",
+     "text": "・6月に全ラインの端子を点検する。",
+     "bbox": [
+      0.097755,
+      0.447856,
+      0.391576,
+      0.469369
+     ],
+     "table": null
+    },
+    {
+     "type": "section_header",
+     "text": "4. 対応の流れ",
+     "bbox": [
+      0.083498,
+      0.494213,
+      0.218936,
+      0.513794
+     ],
+     "table": null
+    },
+    {
+     "type": "picture",
+     "text": "",
+     "bbox": [
+      0.102038,
+      0.501703,
+      0.904354,
+      0.609396
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "点検",
+     "bbox": [
+      0.196468,
+      0.556854,
+      0.230766,
+      0.569758
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "原因調査",
+     "bbox": [
+      0.468352,
+      0.547418,
+      0.536215,
+      0.56136
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "対策",
+     "bbox": [
+      0.775479,
+      0.538967,
+      0.809778,
+      0.551872
+     ],
+     "table": null
+    },
+    {
+     "type": "page_footer",
+     "text": "1",
+     "bbox": [
+      0.523331,
+      0.94969,
+      0.532374,
+      0.959445
+     ],
+     "table": null
+    }
+   ],
+   "fields": [
+    {
+     "key": "稼働率",
+     "value": "97.8%"
+    },
+    {
+     "key": "計画外停止",
+     "value": "2"
+    }
+   ]
+  }
+ ]
+}

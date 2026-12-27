@@ -1,0 +1,10 @@
+# 実行の設定。--set benchmark.キー=値 で上書きできる。
+methods: [granite_v2, docling, hybrid]
+input_dir: data/eval
+ground_truth_dir: data/eval/gt
+output_dir: feedback/runs
+mirror_dir: null
+repetitions: 1
+warmup: true
+max_attempts: 2
+page_timeout_s: 900

@@ -1,0 +1,301 @@
+{
+ "schema_version": 1,
+ "doc_id": "manual_ja",
+ "lang": "ja",
+ "category": "manual",
+ "variant": "digital",
+ "source": "scripts/make_dataset.py seed=1",
+ "pages": [
+  {
+   "page_no": 1,
+   "elements": [
+    {
+     "type": "page_header",
+     "text": "TM-200 取扱説明書",
+     "bbox": [
+      0.083995,
+      0.035634,
+      0.205196,
+      0.045137
+     ],
+     "table": null
+    },
+    {
+     "type": "title",
+     "text": "TM-200 の設置と起動",
+     "bbox": [
+      0.083995,
+      0.071268,
+      0.370107,
+      0.091461
+     ],
+     "table": null
+    },
+    {
+     "type": "section_header",
+     "text": "接続図",
+     "bbox": [
+      0.083995,
+      0.11878,
+      0.149511,
+      0.134222
+     ],
+     "table": null
+    },
+    {
+     "type": "picture",
+     "text": "",
+     "bbox": [
+      0.100794,
+      0.148475,
+      0.898743,
+      0.285073
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "電源 DC 24V",
+     "bbox": [
+      0.16867,
+      0.209647,
+      0.268102,
+      0.221525
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "TM-200 本体",
+     "bbox": [
+      0.448376,
+      0.209647,
+      0.549481,
+      0.221525
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "温度センサ",
+     "bbox": [
+      0.739153,
+      0.209647,
+      0.823148,
+      0.221525
+     ],
+     "table": null
+    },
+    {
+     "type": "caption",
+     "text": "図1 接続図",
+     "bbox": [
+      0.462959,
+      0.296951,
+      0.537041,
+      0.307641
+     ],
+     "table": null
+    },
+    {
+     "type": "section_header",
+     "text": "設置手順",
+     "bbox": [
+      0.083995,
+      0.332585,
+      0.171349,
+      0.348027
+     ],
+     "table": null
+    },
+    {
+     "type": "list_item",
+     "text": "1. 電源が切れていることを確認する。",
+     "bbox": [
+      0.100794,
+      0.36228,
+      0.403549,
+      0.374752
+     ],
+     "table": null
+    },
+    {
+     "type": "list_item",
+     "text": "2. 本体を DIN レールに取り付ける。",
+     "bbox": [
+      0.100794,
+      0.384255,
+      0.392008,
+      0.396727
+     ],
+     "table": null
+    },
+    {
+     "type": "list_item",
+     "text": "3. センサの配線を端子 1〜8 に接続する。",
+     "bbox": [
+      0.100794,
+      0.406229,
+      0.435295,
+      0.418701
+     ],
+     "table": null
+    },
+    {
+     "type": "list_item",
+     "text": "4. 電源を入れ、状態ランプが緑色に点灯することを確認する。",
+     "bbox": [
+      0.100794,
+      0.428203,
+      0.597576,
+      0.440675
+     ],
+     "table": null
+    },
+    {
+     "type": "section_header",
+     "text": "状態表示",
+     "bbox": [
+      0.083995,
+      0.469183,
+      0.171349,
+      0.484624
+     ],
+     "table": null
+    },
+    {
+     "type": "table",
+     "text": "",
+     "bbox": [
+      0.100794,
+      0.500065,
+      0.839947,
+      0.604592
+     ],
+     "table": {
+      "num_rows": 4,
+      "num_cols": 3,
+      "cells": [
+       {
+        "row": 0,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "表示"
+       },
+       {
+        "row": 0,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "状態"
+       },
+       {
+        "row": 0,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "対処"
+       },
+       {
+        "row": 1,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "緑点灯"
+       },
+       {
+        "row": 1,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "正常"
+       },
+       {
+        "row": 1,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "不要"
+       },
+       {
+        "row": 2,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "黄点滅"
+       },
+       {
+        "row": 2,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "通信待ち"
+       },
+       {
+        "row": 2,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "上位機器との配線を確認する"
+       },
+       {
+        "row": 3,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "赤点灯"
+       },
+       {
+        "row": 3,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "センサ異常"
+       },
+       {
+        "row": 3,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "センサの断線を確認し、交換する"
+       }
+      ]
+     }
+    },
+    {
+     "type": "text",
+     "text": "注意: 通電中は端子に触れないこと。",
+     "bbox": [
+      0.083995,
+      0.628348,
+      0.376621,
+      0.64082
+     ],
+     "table": null
+    },
+    {
+     "type": "page_footer",
+     "text": "3",
+     "bbox": [
+      0.495569,
+      0.950243,
+      0.504034,
+      0.959746
+     ],
+     "table": null
+    }
+   ],
+   "fields": [
+    {
+     "key": "電源",
+     "value": "DC 24V"
+    },
+    {
+     "key": "緑点灯",
+     "value": "正常"
+    }
+   ]
+  }
+ ]
+}

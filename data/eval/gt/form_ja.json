@@ -1,0 +1,337 @@
+{
+ "schema_version": 1,
+ "doc_id": "form_ja",
+ "lang": "ja",
+ "category": "form",
+ "variant": "digital",
+ "source": "scripts/make_dataset.py seed=1",
+ "pages": [
+  {
+   "page_no": 1,
+   "elements": [
+    {
+     "type": "title",
+     "text": "作業報告書",
+     "bbox": [
+      0.420205,
+      0.05939,
+      0.579795,
+      0.081958
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "報告番号 WR-0388",
+     "bbox": [
+      0.722354,
+      0.100963,
+      0.854248,
+      0.111654
+     ],
+     "table": null
+    },
+    {
+     "type": "table",
+     "text": "",
+     "bbox": [
+      0.083995,
+      0.124719,
+      0.915542,
+      0.310017
+     ],
+     "table": {
+      "num_rows": 6,
+      "num_cols": 4,
+      "cells": [
+       {
+        "row": 0,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "作業日"
+       },
+       {
+        "row": 0,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "2026年6月15日"
+       },
+       {
+        "row": 0,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "作業者"
+       },
+       {
+        "row": 0,
+        "col": 3,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "佐藤 花子"
+       },
+       {
+        "row": 1,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "顧客名"
+       },
+       {
+        "row": 1,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 3,
+        "text": "株式会社青葉製作所"
+       },
+       {
+        "row": 2,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "作業内容"
+       },
+       {
+        "row": 2,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 3,
+        "text": "TM-200 の定期点検と校正"
+       },
+       {
+        "row": 3,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "開始時刻"
+       },
+       {
+        "row": 3,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "9:30"
+       },
+       {
+        "row": 3,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "終了時刻"
+       },
+       {
+        "row": 3,
+        "col": 3,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "12:00"
+       },
+       {
+        "row": 4,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "交換部品"
+       },
+       {
+        "row": 4,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 3,
+        "text": "なし"
+       },
+       {
+        "row": 5,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "費用（円）"
+       },
+       {
+        "row": 5,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 3,
+        "text": "24,800"
+       }
+      ]
+     }
+    },
+    {
+     "type": "section_header",
+     "text": "点検結果",
+     "bbox": [
+      0.083995,
+      0.339712,
+      0.171349,
+      0.355153
+     ],
+     "table": null
+    },
+    {
+     "type": "table",
+     "text": "",
+     "bbox": [
+      0.083995,
+      0.369407,
+      0.915542,
+      0.500065
+     ],
+     "table": {
+      "num_rows": 5,
+      "num_cols": 3,
+      "cells": [
+       {
+        "row": 0,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "点検項目"
+       },
+       {
+        "row": 0,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "判定"
+       },
+       {
+        "row": 0,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "備考"
+       },
+       {
+        "row": 1,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "外観"
+       },
+       {
+        "row": 1,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "良"
+       },
+       {
+        "row": 1,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "傷や汚れなし"
+       },
+       {
+        "row": 2,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "端子の緩み"
+       },
+       {
+        "row": 2,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "良"
+       },
+       {
+        "row": 2,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "増し締めを実施"
+       },
+       {
+        "row": 3,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "測定精度"
+       },
+       {
+        "row": 3,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "良"
+       },
+       {
+        "row": 3,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "誤差 +0.2 ℃"
+       },
+       {
+        "row": 4,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "通信"
+       },
+       {
+        "row": 4,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "良"
+       },
+       {
+        "row": 4,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "応答の遅れなし"
+       }
+      ]
+     }
+    },
+    {
+     "type": "text",
+     "text": "お客様確認欄:",
+     "bbox": [
+      0.083995,
+      0.5357,
+      0.195469,
+      0.548172
+     ],
+     "table": null
+    },
+    {
+     "type": "page_footer",
+     "text": "様式 WR-2（2026年版）",
+     "bbox": [
+      0.083995,
+      0.950243,
+      0.236576,
+      0.959746
+     ],
+     "table": null
+    }
+   ],
+   "fields": [
+    {
+     "key": "作業日",
+     "value": "2026年6月15日"
+    },
+    {
+     "key": "顧客名",
+     "value": "株式会社青葉製作所"
+    },
+    {
+     "key": "開始時刻",
+     "value": "9:30"
+    },
+    {
+     "key": "費用",
+     "value": "24,800"
+    }
+   ]
+  }
+ ]
+}

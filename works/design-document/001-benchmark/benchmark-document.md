@@ -38,6 +38,7 @@ src/docling_benchmark/
 ├── inputs.py          入力の列挙、ハッシュ、ページ数、画像化
 ├── runner.py          親プロセスと worker、記録、再開、ミラー
 ├── environment.py     環境・モデル情報、メモリ計測
+├── records.py         成果物の検査（再開・評価・表示で共有。標準ライブラリだけ）
 ├── normalization.py   DoclingDocument → 共通形式
 ├── pipelines/         base、docling_standard(B)、granite_v2(A)、hybrid(C)
 ├── evaluation/        text、structure、aggregate
@@ -107,6 +108,8 @@ run ID は英数字と `._-` だけを使い、`.` では始めない。
 | `hybrid.yaml`     | `rules`（後述）、`accept`（後述）                                                                                                                                                |
 
 - 未知のキーと方式名は、エラーにする（打ち間違いを黙って無視しない）。
+- モデルの版（`revisions`、`layout_revision`、`tableformer_commit`）は、40桁の commit だけを受け付ける（参照が移ると、再開で重みが混ざる）。
+- 数値は有限で 0 以上、割合と確信度は 1 以下、件数・DPI・時間・`max_new_tokens` は正にする。文字列の一覧は空にしない。
 - `--config` と同じフォルダーの `granite_v2.yaml`、`docling.yaml`、`hybrid.yaml` も読み、ファイル名を区分名にする。
 - `dtype: auto` は、CUDA で BF16 をハードウェア対応していれば bfloat16、それ以外は float32。`float16` も指定できる。
 - V2 のプリセットは bfloat16 を指定する。実効の dtype は、`TransformersVlmEngineOptions(torch_dtype=...)` で必ず渡す。
@@ -130,7 +133,7 @@ rules:
   table_inconsistent: { enabled: true, max_empty_cell_ratio: 0.5 }
   overlap: { enabled: true, max_iou: 0.5 }
   low_confidence: { enabled: true, min_mean_score: 0.8 }
-  no_text_layer: { enabled: false }
+  no_text_layer: { enabled: true }
 blank: { max_ink_ratio: 0.0005 }
 accept:
   min_char_ratio: 0.5
@@ -195,15 +198,15 @@ flowchart TD
 
 C は `load()` で B と A の両方を読み込み、暖機は両方を1回ずつ行う。
 
-| 規則                 | 発火条件（初期値）                                                   |
-| -------------------- | -------------------------------------------------------------------- |
-| `b_failed`           | B が `failed` か `partial`                                           |
-| `sparse_text`        | 文字数 20 未満で、ページの暗い画素の割合が 0.01 以上                 |
-| `garbled_text`       | 異常文字の割合が 2% 超                                               |
-| `table_inconsistent` | 表の空セル率が 50% 超、またはセルが重なるか格子の外に出る            |
-| `overlap`            | 要素の組で IoU 0.5 超                                                |
-| `low_confidence`     | Docling のページ信頼度 `mean_score` が 0.8 未満（欠損と NaN は無視） |
-| `no_text_layer`      | B の `parse_score` が NaN（文字層が無い。初期値は無効）              |
+| 規則                 | 発火条件（初期値）                                                                                       |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| `b_failed`           | B が `failed` か `partial`                                                                               |
+| `sparse_text`        | 文字数 20 未満で、ページの暗い画素の割合が 0.01 以上                                                     |
+| `garbled_text`       | 異常文字の割合が 2% 超                                                                                   |
+| `table_inconsistent` | 表の空セル率が 50% 超、またはセルが重なるか格子の外に出る                                                |
+| `overlap`            | 要素の組で IoU 0.5 超                                                                                    |
+| `low_confidence`     | Docling のページ信頼度 `mean_score` が 0.8 未満（欠損と NaN は無視）                                     |
+| `no_text_layer`      | B の `parse_score` が NaN（文字層が無い。[dev の確認](../../records/004-dev-thresholds.md)で有効にした） |
 
 B が `ok` で要素が0件、暗い画素の割合が 0.0005 未満のページ（白紙）は、どの規則も発火させない。
 
@@ -318,7 +321,9 @@ B が `ok` で要素が0件、暗い画素の割合が 0.0005 未満のページ
 3. 最後に完了の記録を書く（状態と、成果物の一覧・SHA-256）。
 
 再開とミラーからの復元では、一覧の成果物がすべてあり、ハッシュが一致するページだけを完了とする。
-反復1回目の `ok` と `partial` は、原出力と共通形式が一覧に無ければ完了にしない。
+反復1回目の `ok` と `partial` は、そのページの原出力と共通形式が一覧に無ければ完了にしない。
+成果物の解決先（リンクをたどった先）が run の外なら、完了にしない。
+評価と表示でも同じ照合をし、一致しないか読めない `ok`・`partial` は失敗に数える。失敗したページの本文は表示しない。
 精度は反復1回目の状態と出力を使い、1回目が失敗したページは未評価にする。
 
 ### 再開と状態
@@ -331,7 +336,7 @@ B が `ok` で要素が0件、暗い画素の割合が 0.0005 未満のページ
 | `failed`      | 例外、OOM、変換の失敗、一部成功で要素が0件、プロセス異常終了 | `attempts < max_attempts` なら再実行        |
 | `running`     | 実行中のまま残った（異常終了の跡）                           | 開始時に数えた1回を失敗とし、上限まで再実行 |
 
-- 同じ run は、`fcntl.flock` のロックで二重に起動させない。1つの run ID は1台の VM で使う。
+- 同じ run は、`fcntl.flock` のロックで二重に起動させない。worker は親のロックを受け継ぎ、親だけが止まっても worker が残る間は再開を断る。1つの run ID は1台の VM で使う。
 - 開始時に入力を `inputs/` に複製し、SHA-256 を `run.json` に記録する。全方式と再開は、この複製を読む。
 - 再開は、条件が同じ run だけ。違いがあれば表示してエラーにする。条件は次のとおりで、設定は下の分だけを比べる。
   - 出力を変える設定: `granite_v2`、`docling`（`ocr_model_dir` を除く）、`hybrid`、`repetitions`、`warmup`、`page_timeout_s`。
@@ -346,6 +351,8 @@ B が `ok` で要素が0件、暗い画素の割合が 0.0005 未満のページ
 - 読めない記録と、成果物が欠けたページは、失敗1回と数える。
 - `--mirror` は、`run.json` と `inputs/` を含む新規と変更のファイルだけを、成果物、記録の順にコピーする（`lock` は除く）。書けないときは、警告を残して続ける。
 - 手元に run が無く、ミラーにあれば、戻してから再開する。モデルのキャッシュは Drive に置かない。
+  - ミラーは外部の保存先なので、リンクと run の外を指す名前は拒み、別の場所へ写してから改名する。
+  - 手元の run でも、外を指すリンクになった入力は worker が読まず、ミラーに写さない。
 - worker が落ちても、他の方式は続ける。
 - 読込に失敗した方式は、今回処理するはずのページと反復を `failed`（理由は読込の失敗）にする。成功済みの記録は変えない。
 - 処理するページが無い方式は、モデルを読み込まず、暖機もしない。
@@ -381,6 +388,7 @@ B が `ok` で要素が0件、暗い画素の割合が 0.0005 未満のページ
 
 - `schema_version`、`doc_id` と `page_no` の一意性、入力の文書とのページ番号の過不足。
 - `type` の値、表のセルが格子に収まること、bbox の範囲と順序。
+- `category` と `variant` は `all` 以外の文字列（`all` は集計の合計に使う）。
 - `doc_id` はファイル名と一致させる。入力に無い文書の正解は読み飛ばす。
 - 正解の順は、ヘッダー、本文（段組は左の段から）、フッター。題は見た目の位置、図の中の文字は図の直後に置く。
 - 画像になった表も `table` にする。
@@ -437,7 +445,7 @@ B が `ok` で要素が0件、暗い画素の割合が 0.0005 未満のページ
 | レイアウト         | IoU ≥ 0.5 の組の、検出 F1（種類を問わない）、分類 F1（種類も同じ）、平均 IoU |
 | 読み順の一致率     | 対応した要素の組のうち、順序が一致する組の割合。対応が2件未満なら未評価      |
 
-- 同じ行: 要素内を改行で区切った行、表の同じ行、または横に並ぶ2要素。2要素は、縦の重なりが高いほうの高さの半分以上のとき。
+- 同じ行: 要素内を改行で区切った行、表の同じ行、または横に並ぶ2要素。2要素は、どちらも1行の要素で、縦の重なりが高いほうの高さの半分以上のとき。
 - TEDS の木: tr は格子の行、td は開始行のセルを列の順に並べ、`colspan` と `rowspan` を持つ。`thead` は使わない。
 - TEDS の td のコスト: 結合数が違えば 1、同じなら内容の文字編集距離を長いほうの長さで割る（両方が空なら 0）。
 - 表の対応は、IoU 0.5 以上の組を大きい順に1対1にする（bbox が無ければ出現順）。
@@ -447,13 +455,13 @@ B が `ok` で要素が0件、暗い画素の割合が 0.0005 未満のページ
 - レイアウトの対応は IoU の大きい順に1対1。bbox の無い予測の要素は、誤検出に数える。
 - 読み順の対応は `rapidfuzz.fuzz.ratio` の大きい順に1対1（70 以上）。表はセルをつないだ文字列を使う。
 
-集計は、方式 × 文書の種類 × 変種（デジタル / スキャン）と、方式ごとの全体。
+集計は、方式 × 文書の種類 × 変種（デジタル / スキャン）、方式 × 変種、方式ごとの全体。
 
 - 反復は1回目の出力を評価する。`partial` は平均に含める。
 - CER と WER は 1 を超えることがあるので、平均と中央値の両方を出す。
 - 指標が出たページだけの平均と、`ok`・`partial`・`failed`・`unsupported`・未実行・評価できた件数を並べる。
 - 成功率は「(`ok` + `partial`) ÷ 全ページ」と「`ok` ÷ 全ページ」の両方を出す。
-- 方式を比べるために、全方式が `ok` か `partial` で正解のある共通ページの平均も出す。
+- 方式を比べるために、全方式が `ok` か `partial` で正解のある共通ページの平均も出す（全体と変種ごと）。
   - 各指標は、そのうち定義できるページで平均する（1方式だけの誤検出も残る）。
 - 失敗を 0 点に置き換えない。
 - 欠落率と誤生成率は、日本語では同じ文字の入れ替わりを数え落とす。報告にこの限界を書く。
@@ -494,18 +502,23 @@ eval は12ページ、dev は8ページ。これは仕様の「動作確認」�
 
 1. 条件のセル（リポジトリ、ref、入力、正解、方式、モデルサイズ、DPI、OCR 言語、反復回数、再開する run ID、Drive の利用）。
 2. 環境確認（`nvidia-smi`、Python、torch）。
-3. 取得・更新: Private は Colab の Secret `GITHUB_TOKEN` を `GIT_ASKPASS` で渡す。URL や `.git/config` には残さない。
-   - 作業フォルダ（`git bundle` で置いたもの）が既にあれば、Secret と clone を飛ばす。
+3. 取得・更新: GitHub から取る場合は、毎回 `origin` を指定のリポジトリにしてから `ref` を取る。
+   - Private は Colab の Secret `GITHUB_TOKEN` を `GIT_ASKPASS` で渡す。URL や `.git/config` には残さず、失敗しても環境から消す。起動の失敗の例外も引き継がない（環境変数の写しを持つ）。
+   - git の設定で URL が書き換わる（`url.*.insteadOf`）ときは、トークンを渡さずに止める。上書き前の URL は表示しない。
+   - `git bundle` を置いた場合は、Secret を使わず bundle から取る。
 4. `scripts/setup_colab.sh`: `uv venv --seed --system-site-packages` で `/content/venv`（システムの torch を利用）を作る。固定版を入れ、import と CUDA を確かめる。
 5. Drive の接続（任意。既定はオフ）。入力は `/content` に複製して使い、結果は `--mirror` で Drive に残す。
 6. CLI の実行とログ表示。CLI は `/content/venv/bin/python` で動かす。
 7. 集計・グラフ・ページの比較表示。Notebook のカーネルで、`src` を `sys.path` に足して読む。
 
+setup が失敗したとき、実行の終了コードが 0・1 以外のとき、報告の出力行（`report: <パス>`）が無いときは、そのセルで止める（古い報告を表示しない）。
+
 `setup_colab.sh` は、`requirements-colab.txt` を `--no-deps` で入れ、本体も `--no-deps -e` で別に入れる。
 `requirements-colab.txt` は次で作り、`uv.lock` との一致は CI で確かめる。
 
 ```bash
-uv export --frozen --no-dev --extra ml --no-emit-project --prune torch --prune torchvision
+uv export --frozen --no-dev --extra ml --no-emit-project --prune torch --prune torchvision --no-header \
+  -o requirements-colab.txt
 ```
 
 `colab exec` からの実行では、Secrets、Drive の同意、ipywidgets を確かめられない。
