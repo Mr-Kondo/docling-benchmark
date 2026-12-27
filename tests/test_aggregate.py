@@ -287,3 +287,14 @@ def test_pages_without_ground_truth_have_no_digital_or_scan_total(tmp_path):
     _, summary = evaluate_run(run, None)
     assert {r["variant"] for r in summary if r["pages"] == "all" and r["category"] == "all"} == {"all"}
 
+
+def test_an_unreadable_output_counts_as_failed(tmp_path):
+    write(tmp_path / "gt" / "a.json", gt_doc("a", [1]))
+    run = make_run(tmp_path, [("a", 1, True)], ["docling"], {("docling", "a", 1, 1): {"status": "ok"}})
+    common, path = run / "common" / "docling" / "a" / "p001.json", run / "pages" / "docling" / "a" / "p001_r1.json"
+    common.write_text("{", encoding="utf-8")
+    record = json.loads(path.read_text(encoding="utf-8"))
+    record["artifacts"]["common/docling/a/p001.json"] = digest(common)  # ハッシュは合うが、読めない
+    write(path, record)
+    rows, _ = evaluate_run(run, tmp_path / "gt")
+    assert rows[0]["status"] == "failed" and rows[0]["seconds"] is None

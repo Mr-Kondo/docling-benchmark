@@ -8,7 +8,7 @@ import statistics
 from pathlib import Path
 
 from ..config import METHODS, ConfigError
-from ..records import artifacts_intact
+from ..records import load_common
 from . import structure, text
 
 RULES_VERSION = 1
@@ -163,8 +163,9 @@ def _page_row(run_dir: Path, method: str, doc: dict, page_no: int, repetitions: 
     name = f"{method}/{doc['doc_id']}/p{page_no:03d}"
     records = [_read(run_dir / "pages" / f"{name}_r{rep}.json") for rep in range(1, repetitions + 1)]
     first = records[0] or {}
-    if first.get("status") in _SUCCESS and not artifacts_intact(run_dir, first, name, 1):
-        _log.warning("成果物が欠けているか、内容が違うので失敗にします: %s", name)
+    common = None
+    if first.get("status") in _SUCCESS and (common := load_common(run_dir, first, name)) is None:
+        _log.warning("成果物が欠けているか、内容が違うか、読めないので失敗にします: %s", name)
         first = records[0] = first | {"status": "failed"}
     # 「running」のまま残った記録は中断なので、未実行に数える。
     status = first.get("status") if first.get("status") in _STATUSES else "unrun"
@@ -173,11 +174,7 @@ def _page_row(run_dir: Path, method: str, doc: dict, page_no: int, repetitions: 
     vram = [r.get("vram") or {} for r in records]
     metrics = {}
     if status in _SUCCESS and truth:
-        common = _read(run_dir / "common" / f"{name}.json")
-        if common is None:
-            _log.warning("共通形式が読めないので評価しません: %s", name)
-        else:
-            metrics = page_metrics(common["elements"], truth["pages"][page_no])
+        metrics = page_metrics(common["elements"], truth["pages"][page_no])
     hybrid = (first.get("info") or {}).get("hybrid")
     return {
         "method": method,

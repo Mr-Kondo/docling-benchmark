@@ -90,9 +90,10 @@ def run_worker(run_dir: Path, method_name: str, factory=create) -> int:
     info = _read_json(run_dir / "run.json")
     config = info["config"]
     mirror = _mirror_of(config)
+    inputs = run_dir.resolve() / "inputs"
     for doc in info["inputs"]:
         path = run_dir / "inputs" / doc["file"]
-        if not path.is_file() or sha256_of(path) != doc["sha256"]:
+        if not (path.resolve().is_relative_to(inputs) and path.is_file() and sha256_of(path) == doc["sha256"]):
             _log.error("入力の複製が開始時と違います: %s", doc["file"])
             return 2
     for doc, page_no in _pages(info, supported=False):
@@ -427,7 +428,12 @@ def _sync(run_dir: Path, mirror: Path | None) -> None:
         relative = path.relative_to(run_dir)
         return relative.parts[0] == "pages" or relative.name == "run.json"
 
-    files = [p for p in run_dir.rglob("*") if p.is_file() and p.name != "lock" and p.suffix != ".tmp"]
+    root = run_dir.resolve()  # run の外を指すリンクは、ミラーに写さない。
+    files = [
+        p
+        for p in run_dir.rglob("*")
+        if p.is_file() and p.name != "lock" and p.suffix != ".tmp" and p.resolve().is_relative_to(root)
+    ]
     try:
         for path in sorted(files, key=lambda p: (is_record(p), p)):
             target = target_root / path.relative_to(run_dir)

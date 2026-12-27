@@ -135,3 +135,15 @@ def test_cli_report_rebuilds_report_html(tmp_path):
     evaluate_run(run, tmp_path / "gt")
     assert cli.main(["report", "--run", str(run)]) == 0
     assert (run / "report" / "report.html").is_file()
+
+
+def test_a_broken_output_does_not_stop_the_page_view(tmp_path):
+    run = make_run(tmp_path)
+    common, path = run / "common" / "docling" / DOC / "p001.json", run / "pages" / "docling" / DOC / "p001_r1.json"
+    common.write_text("{", encoding="utf-8")
+    record = json.loads(path.read_text(encoding="utf-8"))
+    record["artifacts"][f"common/docling/{DOC}/p001.json"] = hashlib.sha256(b"{").hexdigest()
+    write(path, record)
+    assert "成果物が欠けている" in viewer.page_html(run, DOC, 1)
+    write(path, record | {"status": "failed", "artifacts": {}, "errors": ["上限に達した"]})
+    assert "上限に達した" in viewer.page_html(run, DOC, 1)  # 失敗したページの出力は読まない

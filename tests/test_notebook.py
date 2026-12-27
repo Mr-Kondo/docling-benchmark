@@ -55,7 +55,7 @@ def cell_with(marker):
 URL = "https://x-access-token@github.com/Mr-Kondo/docling-benchmark.git"
 
 
-def fetch_cell(tmp_path, monkeypatch, *, origin, rewrite=None, fail_on=None):
+def fetch_cell(tmp_path, monkeypatch, *, origin, rewrite=None, fail_on=None, envs=None):
     """取得のセルを、偽の git と Secret で実行する準備。(セル, 名前空間, トークンを送った先) を返す。"""
     work = tmp_path / "work"
     if origin is not None:
@@ -63,6 +63,8 @@ def fetch_cell(tmp_path, monkeypatch, *, origin, rewrite=None, fail_on=None):
     current, sent_to = [origin], []
 
     def fake_run(command, env=None, **_):
+        if env is not None and envs is not None:
+            envs.append(env)
         if "set-url" in command:
             current[0] = command[-1]
         out = current[0] if "get-url" in command else ""
@@ -109,11 +111,12 @@ def test_the_token_is_not_sent_when_git_rewrites_the_url(tmp_path, monkeypatch, 
 
 
 def test_a_failed_fetch_does_not_leave_the_token_behind(tmp_path, monkeypatch):
-    origin = "https://github.com/other/repo.git"
-    cell, names, _ = fetch_cell(tmp_path, monkeypatch, origin=origin, fail_on="fetch")
+    origin, envs = "https://github.com/other/repo.git", []
+    cell, names, _ = fetch_cell(tmp_path, monkeypatch, origin=origin, fail_on="fetch", envs=envs)
     with pytest.raises(subprocess.CalledProcessError):
         exec(cell, names)
     assert "env" not in names
+    assert envs and all("GITHUB_TOKEN" not in env for env in envs)  # 例外の情報から辞書を辿っても残らない
 
 
 def test_a_failed_setup_stops_the_notebook():

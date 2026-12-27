@@ -1,6 +1,7 @@
 """run の成果物の検査。表示（Notebook のカーネル）からも使うので、標準ライブラリだけに依存する。"""
 
 import hashlib
+import json
 from pathlib import Path
 
 
@@ -27,3 +28,16 @@ def artifacts_intact(run_dir: Path, record: dict, name: str, rep: int) -> bool:
         )
     except OSError:
         return False
+
+
+def load_common(run_dir: Path, record: dict, name: str) -> dict | None:
+    """このページの共通形式。成果物が欠けるか、内容が違うか、読めなければ None。照合した中身をそのまま解析する。"""
+    if not artifacts_intact(run_dir, record, name, 1):
+        return None
+    try:
+        data = (run_dir / "common" / f"{name}.json").read_bytes()
+        if hashlib.sha256(data).hexdigest() != record["artifacts"][f"common/{name}.json"]:
+            return None
+        return json.loads(data)
+    except (OSError, ValueError):
+        return None

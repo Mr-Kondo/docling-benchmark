@@ -13,7 +13,7 @@ from pathlib import Path
 from PIL import Image
 
 from ..evaluation.text import normalize, page_text
-from ..records import artifacts_intact
+from ..records import load_common
 from .overlay import draw_boxes
 from .report import METHODS, NOT_MEASURED
 
@@ -69,9 +69,12 @@ def _method_column(run_dir: Path, method: str, doc_id: str, page_no: int, image,
     record = _read(run_dir / "pages" / f"{name}_r1.json")
     if record is None:
         return title + "<p>未実行</p>"
-    if record["status"] in ("ok", "partial") and not artifacts_intact(run_dir, record, name, 1):
-        return title + "<p>成果物が欠けているか、内容が違います（失敗として扱います）</p>"
-    elements = (_read(run_dir / "common" / f"{name}.json") or {}).get("elements", [])
+    elements = []
+    if record["status"] in ("ok", "partial"):  # 失敗したページの出力は読まない。
+        common = load_common(run_dir, record, name)
+        if common is None:
+            return title + "<p>成果物が欠けているか、内容が違います（失敗として扱います）</p>"
+        elements = common["elements"]
     seconds = record.get("seconds")
     time = NOT_MEASURED if seconds is None else f"{seconds:.1f} 秒"
     text = page_text(elements)

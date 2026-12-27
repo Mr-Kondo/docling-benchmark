@@ -373,6 +373,18 @@ def test_the_report_is_announced_after_it_is_written(tmp_path, setup, world, cap
     assert report.is_file() and f"report: {report}" in caplog.messages
 
 
+def test_inputs_linked_from_outside_the_run_are_neither_read_nor_mirrored(tmp_path, setup, world):
+    assert runner.run(setup(), spawn=world.spawn) == 0
+    run_dir = run_dir_of(tmp_path)
+    copied, outside = run_dir / "inputs" / "doc.pdf", tmp_path / "outside.pdf"
+    outside.write_bytes(copied.read_bytes())
+    copied.unlink()
+    copied.symlink_to(outside)
+    config = setup(f"benchmark.mirror_dir={tmp_path / 'mirror'}")
+    assert runner.run(config, run_dir.name, spawn=world.spawn) == 2
+    assert not (tmp_path / "mirror" / run_dir.name / "inputs" / "doc.pdf").exists()
+
+
 def test_restore_does_not_overwrite_a_run_restored_meanwhile(tmp_path):
     run_dir = tmp_path / "runs" / "r1"
     for folder, note in ((tmp_path / "mirror" / "r1", "old"), (run_dir, "new")):
