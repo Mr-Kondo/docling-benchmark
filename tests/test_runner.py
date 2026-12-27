@@ -325,7 +325,62 @@ def test_ground_truth_is_checked_before_the_run_and_evaluated_after(tmp_path, se
     run_dir = run_dir_of(tmp_path)
     assert (run_dir / "eval" / "pages.csv").is_file()
     assert (tmp_path / "mirror" / run_dir.name / "eval" / "summary.csv").is_file()
-    assert "B: Docling 標準" in (tmp_path / "mirror" / run_dir.name / "report.html").read_text(encoding="utf-8")
+    report = tmp_path / "mirror" / run_dir.name / "report" / "report.html"
+    assert "B: Docling 標準" in report.read_text(encoding="utf-8")
+
+
+def test_a_worker_left_running_blocks_a_resume(tmp_path, setup, world):
+    assert runner.run(setup(), spawn=world.spawn) == 0
+    run_dir = run_dir_of(tmp_path)
+    with open(run_dir / "worker.lock", "a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)  # 親だけが止まり、worker が残っている状態
+        with pytest.raises(ConfigError, match="実行中"):
+            runner.run(setup(), run_dir.name, spawn=world.spawn)
+
+
+def test_the_worker_holds_its_own_lock(tmp_path, setup, world):
+    held = []
+
+    class Probe(Fake):
+        def convert_page(self, path, page_no):
+            with open(path.parents[1] / "worker.lock", "a") as handle:
+                try:
+                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    held.append(False)
+                except BlockingIOError:
+                    held.append(True)
+            return super().convert_page(path, page_no)
+
+    def spawn(run_dir, method):
+        return runner.run_worker(run_dir, method, factory=lambda name, config: Probe(name, world))
+
+    assert runner.run(setup(), spawn=spawn) == 0
+    assert held == [True, True]
+
+
+def test_restore_does_not_overwrite_a_run_restored_meanwhile(tmp_path):
+    run_dir = tmp_path / "runs" / "r1"
+    for folder, note in ((tmp_path / "mirror" / "r1", "old"), (run_dir, "new")):
+        folder.mkdir(parents=True)
+        (folder / "run.json").write_text(json.dumps({"inputs": [], "note": note}))
+    runner._restore(tmp_path / "mirror", "r1", run_dir)
+    assert json.loads((run_dir / "run.json").read_text())["note"] == "new"
+    assert [p.name for p in (tmp_path / "runs").iterdir()] == ["r1"]  # 一時フォルダーを残さない
+
+
+def test_restore_rejects_symlinks_and_names_that_leave_the_run(tmp_path):
+    source, run_dir = tmp_path / "mirror" / "r1", tmp_path / "runs" / "r1"
+    source.mkdir(parents=True)
+    (source / "run.json").write_text('{"inputs": []}')
+    (tmp_path / "secret").write_text("s")
+    (source / "link").symlink_to(tmp_path / "secret")
+    with pytest.raises(ConfigError, match="シンボリックリンク"):
+        runner._restore(tmp_path / "mirror", "r1", run_dir)
+    (source / "link").unlink()
+    (source / "run.json").write_text('{"inputs": [{"doc_id": "..", "file": "x.pdf"}]}')
+    with pytest.raises(ConfigError, match="名前"):
+        runner._restore(tmp_path / "mirror", "r1", run_dir)
+    assert not run_dir.exists()
 
 
 def test_cli_exit_code_for_configuration_errors(tmp_path, setup, capsys):

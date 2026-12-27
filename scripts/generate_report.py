@@ -1,9 +1,7 @@
-"""保存済みの run の report.html を作り直す（先に evaluate する）。"""
+"""`python -m docling_benchmark report` を呼ぶ。"""
 
-import argparse
+import sys
 
-from docling_benchmark.visualization.report import write_report
+from docling_benchmark.cli import main
 
-parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--run", required=True, help="run のフォルダー")
-print(write_report(parser.parse_args().run))
+sys.exit(main(["report", *sys.argv[1:]]))

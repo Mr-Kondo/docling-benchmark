@@ -1,6 +1,5 @@
 """入力の列挙、ハッシュ、ページ数、画像化。"""
 
-import hashlib
 import logging
 import shutil
 import unicodedata
@@ -11,6 +10,7 @@ import pypdfium2
 from PIL import Image, ImageOps
 
 from .config import ConfigError
+from .records import sha256_of
 
 _log = logging.getLogger(__name__)
 SUFFIXES = (".pdf", ".png", ".jpg", ".jpeg", ".tif", ".tiff")
@@ -26,11 +26,6 @@ class InputDoc:
 
 def doc_id_of(path: Path) -> str:
     return unicodedata.normalize("NFC", path.stem)
-
-
-def sha256_of(path: Path) -> str:
-    with path.open("rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
 
 
 def _page_count(path: Path) -> int:

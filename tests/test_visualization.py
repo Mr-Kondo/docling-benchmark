@@ -1,11 +1,13 @@
 """表示の安全性（U-21）、枠の描画（U-22）、表示の依存境界（U-26）、報告。"""
 
+import hashlib
 import json
 import subprocess
 import sys
 
 from PIL import Image
 
+from docling_benchmark import cli
 from docling_benchmark.evaluation.aggregate import evaluate_run
 from docling_benchmark.visualization import overlay, report, viewer
 
@@ -45,8 +47,11 @@ def make_run(tmp_path):
         "errors": [],
         "info": {},
     }
+    stem = f"docling/{DOC}/p001.json"
+    write(run / "raw" / stem, "raw")
+    write(run / "common" / stem, {"elements": elements})
+    record["artifacts"] = {f"{k}/{stem}": hashlib.sha256((run / k / stem).read_bytes()).hexdigest() for k in ("raw", "common")}
     write(run / "pages" / "docling" / DOC / "p001_r1.json", record)
-    write(run / "common" / "docling" / DOC / "p001.json", {"elements": elements})
     (run / "images" / DOC).mkdir(parents=True)
     Image.new("RGB", (200, 300), (255, 255, 255)).save(run / "images" / DOC / "p001.png")
     truth = {
@@ -105,3 +110,28 @@ def test_visualization_imports_without_parsing_libraries():
         "from docling_benchmark.visualization import overlay, report, viewer\n"
     )
     subprocess.run([sys.executable, "-c", code], check=True)
+
+
+def test_a_changed_output_is_not_shown(tmp_path):
+    run = make_run(tmp_path)
+    element = {"type": "text", "text": "後から足した本文", "bbox": None, "table": None}
+    write(run / "common" / "docling" / DOC / "p001.json", {"elements": [element]})
+    page = viewer.page_html(run, DOC, 1)
+    assert "後から足した本文" not in page and "成果物が欠けている" in page
+    evaluate_run(run, None)
+    assert "成果物が欠けている" in report.tables_html(run)  # 理由も示す
+
+
+def test_overall_figures_have_one_bar_per_method(tmp_path):
+    run = make_run(tmp_path)
+    evaluate_run(run, tmp_path / "gt")
+    assert len(report.figures(run)[0].data) == 1  # 変種ごとの合計は、全体の棒に混ぜない
+    assert "デジタルとスキャン" in report.tables_html(run)
+
+
+def test_cli_report_rebuilds_report_html(tmp_path):
+    run = make_run(tmp_path)
+    assert cli.main(["report", "--run", str(run)]) == 2  # 先に evaluate する
+    evaluate_run(run, tmp_path / "gt")
+    assert cli.main(["report", "--run", str(run)]) == 0
+    assert (run / "report" / "report.html").is_file()

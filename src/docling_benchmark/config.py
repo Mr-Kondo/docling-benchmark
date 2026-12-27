@@ -3,6 +3,7 @@
 import copy
 import hashlib
 import json
+import math
 import re
 from pathlib import Path
 
@@ -84,7 +85,20 @@ _CHOICES = {
     "docling.table_mode": ("accurate", "fast"),
 }
 # 0以下だと、何も処理せずに成功したように見える。
-_POSITIVE = ("benchmark.repetitions", "benchmark.max_attempts", "benchmark.page_timeout_s", "granite_v2.dpi")
+_POSITIVE = (
+    "benchmark.repetitions",
+    "benchmark.max_attempts",
+    "benchmark.page_timeout_s",
+    "granite_v2.dpi",
+    "granite_v2.max_new_tokens",
+)
+# 可変の参照（main やタグ）だと、再開の途中で重みが変わり得る。
+_COMMITS = (
+    "granite_v2.revisions.500m",
+    "granite_v2.revisions.2b",
+    "docling.layout_revision",
+    "docling.tableformer_commit",
+)
 _RUN_ID = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]*")
 
 
@@ -116,14 +130,18 @@ def _checked(value, default, key: str):
         ok = isinstance(value, bool)
     elif isinstance(default, (int, float)):
         ok = isinstance(value, (int, float) if isinstance(default, float) else int) and not isinstance(value, bool)
+        ok = ok and math.isfinite(value) and value >= 0  # NaN は比較が常に偽になり、規則が発火しない。
+    elif isinstance(default, list):
+        # 空だと、何も測らずに成功したように見える。
+        ok = isinstance(value, list) and bool(value) and all(isinstance(v, str) and v for v in value)
     else:
         ok = isinstance(value, type(default))
     if ok and key in _CHOICES:
         ok = all(v in _CHOICES[key] for v in (value if isinstance(value, list) else [value]))
     if ok and key in _POSITIVE:
-        ok = value > 0
-    if ok and key == "benchmark.methods":
-        ok = bool(value)  # 空だと、何も測らずに成功したように見える。
+        ok = value is None or value > 0
+    if ok and key in _COMMITS:
+        ok = bool(re.fullmatch(r"[0-9a-f]{40}", value))
     if not ok:
         raise ConfigError(f"{key} の値が不正です: {value!r}")
     return value

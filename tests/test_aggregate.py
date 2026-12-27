@@ -1,6 +1,7 @@
 """集計（U-12）と正解の検査（U-25）。"""
 
 import csv
+import hashlib
 import json
 
 import pytest
@@ -66,11 +67,19 @@ def make_run(tmp_path, inputs, methods, pages, repetitions=1):
             "info": {},
             "artifacts": {},
         }
-        write(run / "pages" / method / doc / f"p{page:03d}_r{rep}.json", record | spec)
-        if common is not None:
-            elements = [e | {"order": i} for i, e in enumerate(common)]
-            write(run / "common" / method / doc / f"p{page:03d}.json", {"elements": elements})
+        record |= spec
+        if rep == 1 and record.get("status") in ("ok", "partial"):
+            elements = [e | {"order": i} for i, e in enumerate(common or [element()])]
+            stem = f"{method}/{doc}/p{page:03d}.json"
+            write(run / "raw" / stem, "raw")
+            write(run / "common" / stem, {"elements": elements})
+            record["artifacts"] = {f"{kind}/{stem}": digest(run / kind / stem) for kind in ("raw", "common")}
+        write(run / "pages" / method / doc / f"p{page:03d}_r{rep}.json", record)
     return run
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def row(summary, method, pages="all", category="all", variant="all"):
@@ -175,6 +184,12 @@ def test_ground_truth_tables_are_filled_like_the_common_format(tmp_path):
         lambda d: d["pages"][0]["elements"][0].update(bbox=[0.5, 0.1, 0.1, 0.2]),
         lambda d: d["pages"][0]["elements"][0].update(text=None),
         lambda d: d["pages"][0]["fields"][0].pop("value"),
+        lambda d: d["pages"][0].update(page_no=1.0),
+        lambda d: d["pages"][0].update(elements={}),
+        lambda d: d["pages"][0].update(fields={}),
+        lambda d: d["pages"][0]["elements"][0].update(
+            type="table", table=table(1, 1, (0, 0, 1, 1, "x"), (0, 0, 1, 1, "y"))
+        ),
     ],
 )
 def test_invalid_ground_truth_is_an_error(tmp_path, change):
@@ -208,3 +223,36 @@ def test_a_page_time_is_the_median_of_its_repetitions(tmp_path):
     run = make_run(tmp_path, [("a", 1, True)], ["docling"], pages, repetitions=3)
     rows, _ = evaluate_run(run, None)
     assert rows[0]["seconds"] == 1.0
+
+
+def test_a_changed_or_missing_output_counts_as_failed(tmp_path):
+    write(tmp_path / "gt" / "a.json", gt_doc("a", [1, 2]))
+    ok = {"status": "ok", "common": [element()]}
+    run = make_run(tmp_path, [("a", 2, True)], ["docling"], {("docling", "a", 1, 1): ok, ("docling", "a", 2, 1): ok})
+    write(run / "common" / "docling" / "a" / "p002.json", {"elements": []})  # 記録の後で書き換わった
+    rows, summary = evaluate_run(run, tmp_path / "gt")
+    assert [r["status"] for r in rows] == ["ok", "failed"]
+    assert rows[1]["evaluated"] is False and rows[1]["seconds"] is None
+    assert row(summary, "docling")["failed"] == 1
+
+
+def test_outputs_outside_the_run_are_not_trusted(tmp_path):
+    ok = {"status": "ok", "common": [element()]}
+    run = make_run(tmp_path, [("a", 1, True)], ["docling"], {("docling", "a", 1, 1): ok})
+    (tmp_path / "outside").write_text("x")
+    path = run / "pages" / "docling" / "a" / "p001_r1.json"
+    record = json.loads(path.read_text(encoding="utf-8"))
+    record["artifacts"]["../outside"] = digest(tmp_path / "outside")
+    write(path, record)
+    rows, _ = evaluate_run(run, None)
+    assert rows[0]["status"] == "failed"
+
+
+def test_totals_are_also_split_into_digital_and_scanned(tmp_path):
+    write(tmp_path / "gt" / "a.json", gt_doc("a", [1]))
+    write(tmp_path / "gt" / "b.json", gt_doc("b", [1], category="invoice", variant="scan"))
+    ok = {"status": "ok", "common": [element()]}
+    pages = {("docling", "a", 1, 1): ok, ("docling", "b", 1, 1): ok}
+    run = make_run(tmp_path, [("a", 1, True), ("b", 1, True)], ["docling"], pages)
+    _, summary = evaluate_run(run, tmp_path / "gt")
+    assert [row(summary, "docling", variant=v)["n_pages"] for v in ("digital", "scan")] == [1, 1]

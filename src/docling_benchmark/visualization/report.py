@@ -1,4 +1,4 @@
-"""保存済みの run の集計（eval/*.csv）から、表とグラフの報告（report.html）を作る。
+"""保存済みの run の集計（eval/*.csv）から、表とグラフの報告（report/report.html）を作る。
 
 実測でない値は「未計測」と書く。文書から来た文字（ファイル名、種類、エラー）は HTML エスケープする。
 """
@@ -111,6 +111,8 @@ def _failures(run_dir: Path, pages: list[dict]) -> str:
         record = run_dir / "pages" / row["method"] / row["doc_id"] / f"p{int(row['page_no']):03d}_r1.json"
         data = json.loads(record.read_text(encoding="utf-8")) if record.is_file() else {}
         reasons = " / ".join([*data.get("errors", []), *data.get("warnings", [])])
+        if row["status"] == "failed" and data.get("status") in ("ok", "partial"):  # 評価が失敗に改めた。
+            reasons = "成果物が欠けているか、内容が違います"
         cells = [_name(row["method"]), row["doc_id"], row["page_no"], row["status"], reasons]
         rows.append([escape(cell) for cell in cells])
     if not rows:
@@ -121,11 +123,14 @@ def _failures(run_dir: Path, pages: list[dict]) -> str:
 def tables_html(run_dir) -> str:
     """集計表と、成功でないページの一覧。"""
     _, summary, pages = load(run_dir)
-    overall = [r for r in summary if r["pages"] == "all" and r["category"] == "all"]
+    totals = [r for r in summary if r["pages"] == "all" and r["category"] == "all"]
+    overall = [r for r in totals if r["variant"] == "all"]
+    split = [r for r in totals if r["variant"] != "all"]
     common = [r for r in summary if r["pages"] == "common"]
     grouped = [r for r in summary if r["pages"] == "all" and r["category"] != "all"]
     return (
         "<h2>全体</h2>" + _summary_tables(overall, False)
+        + "<h2>デジタルとスキャン</h2>" + _summary_tables(split, True)
         + "<h2>共通ページ（全方式が成功し、正解がある）</h2>" + _summary_tables(common, False)
         + "<h2>文書の種類と変種</h2>" + _summary_tables(grouped, True)
         + "<h2>成功でないページ</h2>" + _failures(Path(run_dir), pages)
@@ -179,7 +184,7 @@ def figures(run_dir) -> list:
     import plotly.graph_objects as go
 
     _, summary, pages = load(run_dir)
-    overall = [r for r in summary if r["pages"] == "all" and r["category"] == "all"]
+    overall = [r for r in summary if r["pages"] == "all" and r["category"] == "all" and r["variant"] == "all"]
     result = [
         _bars(go, "誤り（低いほど良い）", overall, _LOWER_IS_BETTER),
         _bars(go, "一致（高いほど良い）", overall, _HIGHER_IS_BETTER),
@@ -213,7 +218,7 @@ def _header(info: dict) -> str:
 
 
 def write_report(run_dir) -> Path:
-    """run の report.html を書いて、そのパスを返す。先に evaluate_run が必要。"""
+    """run の report/report.html を書いて、そのパスを返す。先に evaluate_run が必要。"""
     import plotly.io as pio
 
     run_dir = Path(run_dir)
@@ -224,6 +229,7 @@ def write_report(run_dir) -> Path:
         f'<meta name="color-scheme" content="light"><title>文書解析の比較</title>{_STYLE}</head><body>'
         f"{_header(info)}<h2>グラフ</h2>{''.join(charts)}{tables_html(run_dir)}</body></html>"
     )
-    path = run_dir / "report.html"
+    path = run_dir / "report" / "report.html"
+    path.parent.mkdir(exist_ok=True)
     path.write_text(html, encoding="utf-8")
     return path

@@ -99,7 +99,7 @@ def _same_line_candidates(elements: list[dict]) -> list[str]:
             continue
         text = element.get("text", "")
         lines += [_normalize_value(line) for line in text.split("\n")]
-        if text and element.get("bbox"):
+        if text and "\n" not in text.strip() and element.get("bbox"):  # 複数行の要素は、行ごとにだけ比べる。
             boxed.append((element["bbox"], _normalize_value(text)))
     for i, (a, text_a) in enumerate(boxed):
         for b, text_b in boxed[i + 1 :]:

@@ -47,6 +47,13 @@ def test_yaml_and_set_override_the_defaults(tmp_path):
         "granite_v2.fine_route=fine",
         "granite_v2.dpi",
         "dpi=200",
+        "granite_v2.revisions.500m=main",
+        "docling.layout_revision=main",
+        "granite_v2.max_new_tokens=0",
+        "docling.ocr_languages=[42]",
+        "docling.ocr_languages=[]",
+        "hybrid.rules.garbled_text.max_ratio=.nan",
+        "hybrid.rules.sparse_text.max_chars=-1",
     ],
 )
 def test_unknown_keys_names_and_wrong_types_are_errors(tmp_path, override):

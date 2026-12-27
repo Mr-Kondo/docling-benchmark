@@ -8,6 +8,7 @@ import statistics
 from pathlib import Path
 
 from ..config import METHODS, ConfigError
+from ..records import artifacts_intact
 from . import structure, text
 
 RULES_VERSION = 1
@@ -59,8 +60,10 @@ def _checked_truth(data: dict, doc_id: str, n_pages: int) -> dict:
     _require(data["schema_version"] == 1, "schema_version は 1")
     _require(data["doc_id"] == doc_id, f"doc_id がファイル名と違います: {data['doc_id']!r}")
     numbers = [page["page_no"] for page in data["pages"]]
-    _require(sorted(numbers) == list(range(1, n_pages + 1)), f"ページ番号が 1〜{n_pages} と一致しません: {numbers}")
+    valid = all(type(n) is int for n in numbers) and sorted(numbers) == list(range(1, n_pages + 1))
+    _require(valid, f"ページ番号が 1〜{n_pages} と一致しません: {numbers}")
     for page in data["pages"]:
+        _require(isinstance(page["elements"], list) and isinstance(page["fields"], list), "elements と fields は配列")
         for element in page["elements"]:
             _check_element(element)
         for field in page["fields"]:
@@ -92,7 +95,9 @@ def _fill_table(table: dict) -> None:
         r, c, rs, cs = cell["row"], cell["col"], cell["row_span"], cell["col_span"]
         inside = 0 <= r and 0 <= c and 1 <= rs and 1 <= cs and r + rs <= rows and c + cs <= cols
         _require(inside and isinstance(cell["text"], str), f"セルが不正か、格子に収まりません: {cell}")
-        covered |= {(i, j) for i in range(r, r + rs) for j in range(c, c + cs)}
+        span = {(i, j) for i in range(r, r + rs) for j in range(c, c + cs)}
+        _require(not span & covered, f"セルが重なっています: {cell}")
+        covered |= span
     table["cells"] += [
         {"row": i, "col": j, "row_span": 1, "col_span": 1, "text": ""}
         for i in range(rows)
@@ -157,6 +162,9 @@ def _page_row(run_dir: Path, method: str, doc: dict, page_no: int, repetitions: 
     name = f"{method}/{doc['doc_id']}/p{page_no:03d}"
     records = [_read(run_dir / "pages" / f"{name}_r{rep}.json") for rep in range(1, repetitions + 1)]
     first = records[0] or {}
+    if first.get("status") in _SUCCESS and not artifacts_intact(run_dir, first, 1):
+        _log.warning("成果物が欠けているか、内容が違うので失敗にします: %s", name)
+        first = records[0] = first | {"status": "failed"}
     # 「running」のまま残った記録は中断なので、未実行に数える。
     status = first.get("status") if first.get("status") in _STATUSES else "unrun"
     records = [r for r in records if r]
@@ -217,6 +225,9 @@ def _summarize(rows: list[dict], methods: list[str], loads: dict) -> list[dict]:
         own = [r for r in rows if r["method"] == method]
         times = [load["load_s"] for load in loads.get(method, {}).get("loads", [])]
         summary.append(_aggregate(method, "all", "all", "all", own, _median(times)))
+        for variant in sorted({r["variant"] for r in own}):  # デジタルとスキャンは、分けた合計も出す。
+            selected = [r for r in own if r["variant"] == variant]
+            summary.append(_aggregate(method, "all", "all", variant, selected, _median(times)))
         for category, variant in groups:
             selected = [r for r in own if (r["category"], r["variant"]) == (category, variant)]
             summary.append(_aggregate(method, "all", category, variant, selected, _median(times)))

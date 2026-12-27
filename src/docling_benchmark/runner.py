@@ -9,6 +9,7 @@ import fcntl
 import importlib.metadata
 import json
 import logging
+import os
 import shutil
 import subprocess
 import sys
@@ -32,9 +33,10 @@ from .environment import (
 )
 from .evaluation.aggregate import evaluate_run, load_ground_truth
 from .evaluation.text import normalize, page_text
-from .inputs import copy_inputs, discover, doc_id_of, image_warnings, render_page, sha256_of
+from .inputs import copy_inputs, discover, doc_id_of, image_warnings, render_page
 from .pipelines import create
 from .pipelines.base import PageOutput, common_of
+from .records import artifacts_intact, sha256_of
 from .visualization.report import write_report
 
 _log = logging.getLogger(__name__)
@@ -60,6 +62,8 @@ def run(config: dict, run_id: str | None = None, spawn=None) -> int:
         if not (run_dir / "run.json").is_file():
             _restore(mirror, run_id, run_dir)
     with _locked(run_dir):
+        with _locked(run_dir, "worker.lock"):  # 親だけが止まって worker が残っていたら、ここで断る。
+            pass
         if run_id is not None:
             _update_for_resume(run_dir, config)
             inputs = _read_json(run_dir / "run.json")["inputs"]
@@ -83,6 +87,11 @@ def run(config: dict, run_id: str | None = None, spawn=None) -> int:
 def run_worker(run_dir: Path, method_name: str, factory=create) -> int:
     """1方式の未完了のページを処理する。条件が違えば何も処理せず 2 を返す。"""
     run_dir = Path(run_dir)
+    with _locked(run_dir, "worker.lock"):
+        return _work(run_dir, method_name, factory)
+
+
+def _work(run_dir: Path, method_name: str, factory) -> int:
     info = _read_json(run_dir / "run.json")
     config = info["config"]
     mirror = _mirror_of(config)
@@ -228,7 +237,7 @@ def _targets(run_dir: Path, method: str, info: dict) -> list[tuple]:
                 targets.append((doc, page_no, rep, 1))
                 continue
             status = record.get("status")
-            if status == "unsupported" or (status in _SUCCESS and _complete(run_dir, record, rep)):
+            if status == "unsupported" or (status in _SUCCESS and artifacts_intact(run_dir, record, rep)):
                 continue
             # 読めない記録も、失敗1回と数える。
             failures = max(record.get("attempts", 1), 1)
@@ -238,13 +247,6 @@ def _targets(run_dir: Path, method: str, info: dict) -> list[tuple]:
                 errors = [_GAVE_UP.get(status, "記録を読めません")]
                 _write_json(path, _record(method, doc, page_no, rep, "failed", failures, errors=errors))
     return targets
-
-
-def _complete(run_dir: Path, record: dict, rep: int) -> bool:
-    artifacts = record.get("artifacts") or {}
-    if rep == 1 and not all(any(a.startswith(f"{kind}/") for a in artifacts) for kind in ("raw", "common")):
-        return False
-    return all((run_dir / a).is_file() and sha256_of(run_dir / a) == digest for a, digest in artifacts.items())
 
 
 def _pages(info: dict, supported: bool = True):
@@ -395,11 +397,23 @@ def _update_for_resume(run_dir: Path, config: dict) -> None:
 
 
 def _restore(mirror: Path | None, run_id: str, run_dir: Path) -> None:
+    """ミラーの run を戻す。ミラーは外部の保存先なので、リンクと run の外を指す名前は拒む。"""
     source = mirror / run_id if mirror else None
     if source is None or not (source / "run.json").is_file():
         raise ConfigError(f"run がありません（手元にもミラーにも無い）: {run_id}")
+    if any(path.is_symlink() for path in source.rglob("*")):
+        raise ConfigError(f"ミラーの run にシンボリックリンクがあります: {source}")
+    names = [name for doc in _read_json(source / "run.json")["inputs"] for name in (doc["doc_id"], doc["file"])]
+    if any(name == ".." or name != Path(name).name for name in names):
+        raise ConfigError(f"ミラーの run.json に、run の外を指す名前があります: {source}")
     _log.info("ミラーから戻します: %s", source)
-    shutil.copytree(source, run_dir, dirs_exist_ok=True)
+    # 別の場所に写してから改名する。同時の再開が先に戻していれば、そちらを使う。
+    temporary = run_dir.with_name(f".{run_id}.{os.getpid()}.restoring")
+    shutil.copytree(source, temporary)
+    try:
+        temporary.rename(run_dir)
+    except OSError:
+        shutil.rmtree(temporary)
 
 
 def _mirror_of(config: dict) -> Path | None:
@@ -417,7 +431,7 @@ def _sync(run_dir: Path, mirror: Path | None) -> None:
         relative = path.relative_to(run_dir)
         return relative.parts[0] == "pages" or relative.name == "run.json"
 
-    files = [p for p in run_dir.rglob("*") if p.is_file() and p.name != "lock" and p.suffix != ".tmp"]
+    files = [p for p in run_dir.rglob("*") if p.is_file() and p.name not in ("lock", "worker.lock") and p.suffix != ".tmp"]
     try:
         for path in sorted(files, key=lambda p: (is_record(p), p)):
             target = target_root / path.relative_to(run_dir)
@@ -435,8 +449,8 @@ def _sync(run_dir: Path, mirror: Path | None) -> None:
 
 
 @contextlib.contextmanager
-def _locked(run_dir: Path):
-    with open(run_dir / "lock", "a") as handle:
+def _locked(run_dir: Path, name: str = "lock"):
+    with open(run_dir / name, "a") as handle:
         try:
             fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:
