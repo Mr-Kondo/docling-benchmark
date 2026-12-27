@@ -1,0 +1,304 @@
+{
+ "schema_version": 1,
+ "doc_id": "invoice_en_scan_weak",
+ "lang": "en",
+ "category": "invoice",
+ "variant": "scan_weak",
+ "source": "scripts/make_dataset.py seed=1",
+ "pages": [
+  {
+   "page_no": 1,
+   "elements": [
+    {
+     "type": "text",
+     "text": "Northwind Components Ltd.",
+     "bbox": [
+      0.076418,
+      0.060518,
+      0.365971,
+      0.07846
+     ],
+     "table": null
+    },
+    {
+     "type": "title",
+     "text": "INVOICE",
+     "bbox": [
+      0.731424,
+      0.050229,
+      0.869317,
+      0.075171
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "Invoice No: INV-2026-117",
+     "bbox": [
+      0.715345,
+      0.091512,
+      0.902998,
+      0.103822
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "Date: June 3, 2026",
+     "bbox": [
+      0.715652,
+      0.109782,
+      0.850718,
+      0.121638
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "Bill to: Aoba Manufacturing Co.",
+     "bbox": [
+      0.078059,
+      0.155805,
+      0.33643,
+      0.170507
+     ],
+     "table": null
+    },
+    {
+     "type": "table",
+     "text": "",
+     "bbox": [
+      0.078777,
+      0.192419,
+      0.913133,
+      0.365886
+     ],
+     "table": {
+      "num_rows": 7,
+      "num_cols": 5,
+      "cells": [
+       {
+        "row": 0,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "Item"
+       },
+       {
+        "row": 0,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "Description"
+       },
+       {
+        "row": 0,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "Qty"
+       },
+       {
+        "row": 0,
+        "col": 3,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "Unit Price"
+       },
+       {
+        "row": 0,
+        "col": 4,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "Amount"
+       },
+       {
+        "row": 1,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "NW-01"
+       },
+       {
+        "row": 1,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "Pressure sensor"
+       },
+       {
+        "row": 1,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "4"
+       },
+       {
+        "row": 1,
+        "col": 3,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "120.00"
+       },
+       {
+        "row": 1,
+        "col": 4,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "480.00"
+       },
+       {
+        "row": 2,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "NW-07"
+       },
+       {
+        "row": 2,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "Relay module"
+       },
+       {
+        "row": 2,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "10"
+       },
+       {
+        "row": 2,
+        "col": 3,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "35.50"
+       },
+       {
+        "row": 2,
+        "col": 4,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "355.00"
+       },
+       {
+        "row": 3,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "NW-12"
+       },
+       {
+        "row": 3,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "Cable assembly"
+       },
+       {
+        "row": 3,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "8"
+       },
+       {
+        "row": 3,
+        "col": 3,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "18.00"
+       },
+       {
+        "row": 3,
+        "col": 4,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "144.00"
+       },
+       {
+        "row": 4,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 4,
+        "text": "Subtotal"
+       },
+       {
+        "row": 4,
+        "col": 4,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "979.00"
+       },
+       {
+        "row": 5,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 4,
+        "text": "Tax (10%)"
+       },
+       {
+        "row": 5,
+        "col": 4,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "97.90"
+       },
+       {
+        "row": 6,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 4,
+        "text": "Total"
+       },
+       {
+        "row": 6,
+        "col": 4,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "1,076.90"
+       }
+      ]
+     }
+    },
+    {
+     "type": "text",
+     "text": "Payment is due within 30 days of the invoice date.",
+     "bbox": [
+      0.082161,
+      0.392014,
+      0.494757,
+      0.40805
+     ],
+     "table": null
+    },
+    {
+     "type": "page_footer",
+     "text": "Thank you for your business.",
+     "bbox": [
+      0.0918,
+      0.952257,
+      0.271089,
+      0.963308
+     ],
+     "table": null
+    }
+   ],
+   "fields": [
+    {
+     "key": "Invoice No",
+     "value": "INV-2026-117"
+    },
+    {
+     "key": "Date",
+     "value": "June 3, 2026"
+    },
+    {
+     "key": "Total",
+     "value": "1,076.90"
+    }
+   ]
+  }
+ ]
+}

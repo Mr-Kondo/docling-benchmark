@@ -1,0 +1,320 @@
+{
+ "schema_version": 1,
+ "doc_id": "paper_en",
+ "lang": "en",
+ "category": "paper",
+ "variant": "digital",
+ "source": "scripts/make_dataset.py seed=1",
+ "pages": [
+  {
+   "page_no": 1,
+   "elements": [
+    {
+     "type": "title",
+     "text": "Lightweight Anomaly Detection for Industrial Sensor Streams",
+     "bbox": [
+      0.167485,
+      0.05939,
+      0.832515,
+      0.076019
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "A. Tanaka, M. Sato and K. Suzuki",
+     "bbox": [
+      0.372753,
+      0.090273,
+      0.627247,
+      0.102151
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "Hokkaido Institute of Applied Systems",
+     "bbox": [
+      0.366468,
+      0.109278,
+      0.633532,
+      0.119968
+     ],
+     "table": null
+    },
+    {
+     "type": "picture",
+     "text": "",
+     "bbox": [
+      0.100794,
+      0.148475,
+      0.898743,
+      0.255378
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "Sensors",
+     "bbox": [
+      0.166681,
+      0.1948,
+      0.228094,
+      0.206678
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "Edge filter",
+     "bbox": [
+      0.359122,
+      0.1948,
+      0.438827,
+      0.206678
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "Detector",
+     "bbox": [
+      0.566083,
+      0.1948,
+      0.635042,
+      0.206678
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "Alerts",
+     "bbox": [
+      0.779855,
+      0.1948,
+      0.824444,
+      0.206678
+     ],
+     "table": null
+    },
+    {
+     "type": "caption",
+     "text": "Figure 1: Overview of the detection pipeline.",
+     "bbox": [
+      0.342955,
+      0.267256,
+      0.657045,
+      0.277946
+     ],
+     "table": null
+    },
+    {
+     "type": "section_header",
+     "text": "Abstract",
+     "bbox": [
+      0.083995,
+      0.30289,
+      0.162198,
+      0.317144
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "Industrial equipment produces long streams of sensor readings, and most faults first appear as small changes in these signals. We describe a lightweight detector that runs on an edge device and raises an alert within a few milliseconds.",
+     "bbox": [
+      0.083995,
+      0.32427,
+      0.476073,
+      0.403259
+     ],
+     "table": null
+    },
+    {
+     "type": "section_header",
+     "text": "1 Introduction",
+     "bbox": [
+      0.083995,
+      0.419889,
+      0.219249,
+      0.434142
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "Threshold rules are easy to deploy but miss slow drifts and react to harmless spikes. Deep models can learn richer patterns, yet they often need a server and a network connection that factories cannot always provide.",
+     "bbox": [
+      0.083995,
+      0.441269,
+      0.476354,
+      0.520258
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "Our goal is a method that fits in a small memory budget, keeps working when the network is down, and explains each alert with the signal that caused it.",
+     "bbox": [
+      0.083995,
+      0.529761,
+      0.478294,
+      0.574897
+     ],
+     "table": null
+    },
+    {
+     "type": "section_header",
+     "text": "2 Method",
+     "bbox": [
+      0.517407,
+      0.30289,
+      0.609165,
+      0.317144
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "The edge filter removes outliers with a running median. The detector then compares the filtered value with a short forecast and scores the difference against its recent variance.",
+     "bbox": [
+      0.517407,
+      0.32427,
+      0.905933,
+      0.386333
+     ],
+     "table": null
+    },
+    {
+     "type": "section_header",
+     "text": "3 Results",
+     "bbox": [
+      0.517407,
+      0.402962,
+      0.603299,
+      0.417216
+     ],
+     "table": null
+    },
+    {
+     "type": "caption",
+     "text": "Table 1: Detection quality and latency.",
+     "bbox": [
+      0.517407,
+      0.424343,
+      0.790938,
+      0.435033
+     ],
+     "table": null
+    },
+    {
+     "type": "table",
+     "text": "",
+     "bbox": [
+      0.517407,
+      0.439784,
+      0.915542,
+      0.503926
+     ],
+     "table": {
+      "num_rows": 3,
+      "num_cols": 3,
+      "cells": [
+       {
+        "row": 0,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "Model"
+       },
+       {
+        "row": 0,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "F1"
+       },
+       {
+        "row": 0,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "Latency (ms)"
+       },
+       {
+        "row": 1,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "Baseline"
+       },
+       {
+        "row": 1,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "0.812"
+       },
+       {
+        "row": 1,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "14.2"
+       },
+       {
+        "row": 2,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "Ours"
+       },
+       {
+        "row": 2,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "0.874"
+       },
+       {
+        "row": 2,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "6.8"
+       }
+      ]
+     }
+    },
+    {
+     "type": "text",
+     "text": "Our detector improved the F1 score while using less than half of the latency of the baseline on the same device.",
+     "bbox": [
+      0.517407,
+      0.515804,
+      0.905473,
+      0.56094
+     ],
+     "table": null
+    },
+    {
+     "type": "page_footer",
+     "text": "Proceedings of the Workshop on Edge Analytics, 2026",
+     "bbox": [
+      0.083995,
+      0.950243,
+      0.424528,
+      0.959746
+     ],
+     "table": null
+    }
+   ],
+   "fields": [
+    {
+     "key": "Ours",
+     "value": "0.874"
+    }
+   ]
+  }
+ ]
+}

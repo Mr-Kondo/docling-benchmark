@@ -1,0 +1,235 @@
+{
+ "schema_version": 1,
+ "doc_id": "report_ja_scan_medium",
+ "lang": "ja",
+ "category": "report",
+ "variant": "scan_medium",
+ "source": "scripts/make_dataset.py seed=1",
+ "pages": [
+  {
+   "page_no": 1,
+   "elements": [
+    {
+     "type": "page_header",
+     "text": "社内資料",
+     "bbox": [
+      0.77227,
+      0.029435,
+      0.82636,
+      0.03993
+     ],
+     "table": null
+    },
+    {
+     "type": "title",
+     "text": "2026年5月 設備保全 月次報告書",
+     "bbox": [
+      0.068275,
+      0.07135,
+      0.488383,
+      0.099306
+     ],
+     "table": null
+    },
+    {
+     "type": "section_header",
+     "text": "1. 概況",
+     "bbox": [
+      0.070253,
+      0.131273,
+      0.139899,
+      0.147989
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "5月の設備稼働率は 97.8% で、4月から 1.2 ポイント改善した。計画外停止は2件で、いずれもセンサの配線の接触不良が原因だった。配線の固定を直した後は、再発していない。",
+     "bbox": [
+      0.071264,
+      0.144673,
+      0.892301,
+      0.191032
+     ],
+     "table": null
+    },
+    {
+     "type": "section_header",
+     "text": "2. 指標",
+     "bbox": [
+      0.073296,
+      0.2135,
+      0.142942,
+      0.230216
+     ],
+     "table": null
+    },
+    {
+     "type": "table",
+     "text": "",
+     "bbox": [
+      0.074395,
+      0.229064,
+      0.909524,
+      0.348956
+     ],
+     "table": {
+      "num_rows": 4,
+      "num_cols": 3,
+      "cells": [
+       {
+        "row": 0,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "指標"
+       },
+       {
+        "row": 0,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "4月"
+       },
+       {
+        "row": 0,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "5月"
+       },
+       {
+        "row": 1,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "稼働率"
+       },
+       {
+        "row": 1,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "96.6%"
+       },
+       {
+        "row": 1,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "97.8%"
+       },
+       {
+        "row": 2,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "計画外停止（件）"
+       },
+       {
+        "row": 2,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "4"
+       },
+       {
+        "row": 2,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "2"
+       },
+       {
+        "row": 3,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "保全工数（時間）"
+       },
+       {
+        "row": 3,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "132"
+       },
+       {
+        "row": 3,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "118"
+       }
+      ]
+     }
+    },
+    {
+     "type": "section_header",
+     "text": "3. 今後の対応",
+     "bbox": [
+      0.079361,
+      0.376148,
+      0.2145,
+      0.394077
+     ],
+     "table": null
+    },
+    {
+     "type": "list_item",
+     "text": "・配線の固定方法を手順書に追記する。",
+     "bbox": [
+      0.097253,
+      0.402134,
+      0.415105,
+      0.420482
+     ],
+     "table": null
+    },
+    {
+     "type": "list_item",
+     "text": "・予備センサの在庫を2個に増やす。",
+     "bbox": [
+      0.098066,
+      0.424548,
+      0.391759,
+      0.442449
+     ],
+     "table": null
+    },
+    {
+     "type": "list_item",
+     "text": "・6月に全ラインの端子を点検する。",
+     "bbox": [
+      0.098879,
+      0.446516,
+      0.392572,
+      0.464416
+     ],
+     "table": null
+    },
+    {
+     "type": "page_footer",
+     "text": "1",
+     "bbox": [
+      0.512229,
+      0.950014,
+      0.521042,
+      0.959671
+     ],
+     "table": null
+    }
+   ],
+   "fields": [
+    {
+     "key": "稼働率",
+     "value": "97.8%"
+    },
+    {
+     "key": "計画外停止",
+     "value": "2"
+    }
+   ]
+  }
+ ]
+}

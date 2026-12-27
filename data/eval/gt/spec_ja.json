@@ -1,0 +1,536 @@
+{
+ "schema_version": 1,
+ "doc_id": "spec_ja",
+ "lang": "ja",
+ "category": "tech_spec",
+ "variant": "digital",
+ "source": "scripts/make_dataset.py seed=1",
+ "pages": [
+  {
+   "page_no": 1,
+   "elements": [
+    {
+     "type": "page_header",
+     "text": "文書番号 SP-2026-007 社外秘",
+     "bbox": [
+      0.63836,
+      0.035634,
+      0.824776,
+      0.045137
+     ],
+     "table": null
+    },
+    {
+     "type": "title",
+     "text": "温度計測ユニット TM-200 技術仕様書",
+     "bbox": [
+      0.083995,
+      0.071268,
+      0.577725,
+      0.091461
+     ],
+     "table": null
+    },
+    {
+     "type": "section_header",
+     "text": "1. 概要",
+     "bbox": [
+      0.083995,
+      0.124719,
+      0.153093,
+      0.140161
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "本書は、温度計測ユニット TM-200 の機能と電気的仕様を定める。本ユニットは最大8点の温度センサを接続し、測定値を産業用ネットワークへ1秒周期で送信する。設定は上位機器から変更でき、電源を切っても保持される。",
+     "bbox": [
+      0.083995,
+      0.152039,
+      0.911584,
+      0.201927
+     ],
+     "table": null
+    },
+    {
+     "type": "section_header",
+     "text": "2. 機能",
+     "bbox": [
+      0.083995,
+      0.225683,
+      0.153093,
+      0.241124
+     ],
+     "table": null
+    },
+    {
+     "type": "list_item",
+     "text": "・最大8チャンネルの測温抵抗体入力",
+     "bbox": [
+      0.100794,
+      0.255378,
+      0.394126,
+      0.26785
+     ],
+     "table": null
+    },
+    {
+     "type": "list_item",
+     "text": "・Modbus RTU による上位通信",
+     "bbox": [
+      0.100794,
+      0.274977,
+      0.353982,
+      0.287449
+     ],
+     "table": null
+    },
+    {
+     "type": "list_item",
+     "text": "・異常を検知したときの接点出力",
+     "bbox": [
+      0.100794,
+      0.294575,
+      0.365377,
+      0.307047
+     ],
+     "table": null
+    },
+    {
+     "type": "list_item",
+     "text": "・設定値の不揮発保存",
+     "bbox": [
+      0.100794,
+      0.314174,
+      0.277183,
+      0.326646
+     ],
+     "table": null
+    },
+    {
+     "type": "section_header",
+     "text": "3. 電気的仕様",
+     "bbox": [
+      0.083995,
+      0.350402,
+      0.218609,
+      0.365844
+     ],
+     "table": null
+    },
+    {
+     "type": "table",
+     "text": "",
+     "bbox": [
+      0.083995,
+      0.381285,
+      0.915542,
+      0.547578
+     ],
+     "table": {
+      "num_rows": 7,
+      "num_cols": 3,
+      "cells": [
+       {
+        "row": 0,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "項目"
+       },
+       {
+        "row": 0,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "仕様"
+       },
+       {
+        "row": 0,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "備考"
+       },
+       {
+        "row": 1,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "定格電圧"
+       },
+       {
+        "row": 1,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "DC 24V ±10%"
+       },
+       {
+        "row": 1,
+        "col": 2,
+        "row_span": 2,
+        "col_span": 1,
+        "text": "逆接続保護あり"
+       },
+       {
+        "row": 2,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "消費電流"
+       },
+       {
+        "row": 2,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "120 mA 以下"
+       },
+       {
+        "row": 3,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "測定範囲"
+       },
+       {
+        "row": 3,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "-40〜150 ℃"
+       },
+       {
+        "row": 3,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": ""
+       },
+       {
+        "row": 4,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "測定精度"
+       },
+       {
+        "row": 4,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "±0.5 ℃"
+       },
+       {
+        "row": 4,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "25 ℃ で校正"
+       },
+       {
+        "row": 5,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "通信速度"
+       },
+       {
+        "row": 5,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "19,200 bps"
+       },
+       {
+        "row": 5,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": ""
+       },
+       {
+        "row": 6,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "保護等級"
+       },
+       {
+        "row": 6,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "IP65"
+       },
+       {
+        "row": 6,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": ""
+       }
+      ]
+     }
+    },
+    {
+     "type": "page_footer",
+     "text": "1 / 2",
+     "bbox": [
+      0.47877,
+      0.950243,
+      0.509677,
+      0.959746
+     ],
+     "table": null
+    }
+   ],
+   "fields": [
+    {
+     "key": "定格電圧",
+     "value": "DC 24V"
+    },
+    {
+     "key": "測定精度",
+     "value": "±0.5 ℃"
+    },
+    {
+     "key": "通信速度",
+     "value": "19,200 bps"
+    }
+   ]
+  },
+  {
+   "page_no": 2,
+   "elements": [
+    {
+     "type": "page_header",
+     "text": "文書番号 SP-2026-007 社外秘",
+     "bbox": [
+      0.63836,
+      0.035634,
+      0.824776,
+      0.045137
+     ],
+     "table": null
+    },
+    {
+     "type": "section_header",
+     "text": "4. 環境条件",
+     "bbox": [
+      0.083995,
+      0.083146,
+      0.196771,
+      0.098588
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "周囲温度 -20〜60 ℃、相対湿度 85% 以下で使用すること。結露する場所や、腐食性のガスがある場所には設置しないこと。振動の大きい場所では、防振金具を併用する。",
+     "bbox": [
+      0.083995,
+      0.110466,
+      0.914211,
+      0.141646
+     ],
+     "table": null
+    },
+    {
+     "type": "caption",
+     "text": "端子の割り当て",
+     "bbox": [
+      0.100794,
+      0.165402,
+      0.218386,
+      0.17728
+     ],
+     "table": null
+    },
+    {
+     "type": "table",
+     "text": "",
+     "bbox": [
+      0.100794,
+      0.189158,
+      0.705556,
+      0.331694
+     ],
+     "table": {
+      "num_rows": 6,
+      "num_cols": 3,
+      "cells": [
+       {
+        "row": 0,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "端子"
+       },
+       {
+        "row": 0,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "信号"
+       },
+       {
+        "row": 0,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "説明"
+       },
+       {
+        "row": 1,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "1"
+       },
+       {
+        "row": 1,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "V+"
+       },
+       {
+        "row": 1,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "電源入力"
+       },
+       {
+        "row": 2,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "2"
+       },
+       {
+        "row": 2,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "V-"
+       },
+       {
+        "row": 2,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "電源グランド"
+       },
+       {
+        "row": 3,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "3"
+       },
+       {
+        "row": 3,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "A"
+       },
+       {
+        "row": 3,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "Modbus の A 線"
+       },
+       {
+        "row": 4,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "4"
+       },
+       {
+        "row": 4,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "B"
+       },
+       {
+        "row": 4,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "Modbus の B 線"
+       },
+       {
+        "row": 5,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "5"
+       },
+       {
+        "row": 5,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "FG"
+       },
+       {
+        "row": 5,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "フレームグランド"
+       }
+      ]
+     }
+    },
+    {
+     "type": "section_header",
+     "text": "5. 保守",
+     "bbox": [
+      0.083995,
+      0.367328,
+      0.153093,
+      0.38277
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "年1回の校正を推奨する。校正には基準温度計を使い、誤差が ±0.5 ℃ を超える場合は調整する。調整した内容は、保守記録に残す。",
+     "bbox": [
+      0.083995,
+      0.394648,
+      0.906709,
+      0.425828
+     ],
+     "table": null
+    },
+    {
+     "type": "page_footer",
+     "text": "2 / 2",
+     "bbox": [
+      0.47877,
+      0.950243,
+      0.509677,
+      0.959746
+     ],
+     "table": null
+    }
+   ],
+   "fields": [
+    {
+     "key": "周囲温度",
+     "value": "-20〜60 ℃"
+    }
+   ]
+  }
+ ]
+}

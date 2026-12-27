@@ -1,0 +1,429 @@
+{
+ "schema_version": 1,
+ "doc_id": "quotation_ja_scan",
+ "lang": "ja",
+ "category": "quotation",
+ "variant": "scan",
+ "source": "scripts/make_dataset.py seed=1",
+ "pages": [
+  {
+   "page_no": 1,
+   "elements": [
+    {
+     "type": "text",
+     "text": "発行日: 2026年6月10日",
+     "bbox": [
+      0.688245,
+      0.050852,
+      0.854877,
+      0.064618
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "見積番号: Q-2026-0142",
+     "bbox": [
+      0.687542,
+      0.06985,
+      0.856329,
+      0.083657
+     ],
+     "table": null
+    },
+    {
+     "type": "title",
+     "text": "御見積書",
+     "bbox": [
+      0.446712,
+      0.099855,
+      0.581936,
+      0.126092
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "株式会社青葉製作所 御中",
+     "bbox": [
+      0.096352,
+      0.146829,
+      0.34296,
+      0.166823
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "北星電子株式会社",
+     "bbox": [
+      0.649736,
+      0.180844,
+      0.797999,
+      0.196642
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "札幌市中央区北一条西3丁目",
+     "bbox": [
+      0.649077,
+      0.201029,
+      0.840359,
+      0.215252
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "TEL 011-000-0000",
+     "bbox": [
+      0.648462,
+      0.217653,
+      0.784956,
+      0.230861
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "下記のとおりお見積り申し上げます。",
+     "bbox": [
+      0.092727,
+      0.247757,
+      0.392946,
+      0.265778
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "御見積金額（税込） ¥146,300",
+     "bbox": [
+      0.091518,
+      0.277442,
+      0.396488,
+      0.298517
+     ],
+     "table": null
+    },
+    {
+     "type": "table",
+     "text": "",
+     "bbox": [
+      0.082641,
+      0.319001,
+      0.921813,
+      0.548133
+     ],
+     "table": {
+      "num_rows": 9,
+      "num_cols": 5,
+      "cells": [
+       {
+        "row": 0,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "品番"
+       },
+       {
+        "row": 0,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "品名"
+       },
+       {
+        "row": 0,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "数量"
+       },
+       {
+        "row": 0,
+        "col": 3,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "単価（円）"
+       },
+       {
+        "row": 0,
+        "col": 4,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "金額（円）"
+       },
+       {
+        "row": 1,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "AX-100"
+       },
+       {
+        "row": 1,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "温度センサ"
+       },
+       {
+        "row": 1,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "12"
+       },
+       {
+        "row": 1,
+        "col": 3,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "1,500"
+       },
+       {
+        "row": 1,
+        "col": 4,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "18,000"
+       },
+       {
+        "row": 2,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "BX-205"
+       },
+       {
+        "row": 2,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "制御基板"
+       },
+       {
+        "row": 2,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "3"
+       },
+       {
+        "row": 2,
+        "col": 3,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "12,800"
+       },
+       {
+        "row": 2,
+        "col": 4,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "38,400"
+       },
+       {
+        "row": 3,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "CP-310"
+       },
+       {
+        "row": 3,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "電源ユニット"
+       },
+       {
+        "row": 3,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "2"
+       },
+       {
+        "row": 3,
+        "col": 3,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "9,800"
+       },
+       {
+        "row": 3,
+        "col": 4,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "19,600"
+       },
+       {
+        "row": 4,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "DK-420"
+       },
+       {
+        "row": 4,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "アルミ筐体"
+       },
+       {
+        "row": 4,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "5"
+       },
+       {
+        "row": 4,
+        "col": 3,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "7,400"
+       },
+       {
+        "row": 4,
+        "col": 4,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "37,000"
+       },
+       {
+        "row": 5,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "EM-055"
+       },
+       {
+        "row": 5,
+        "col": 1,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "配線ハーネス"
+       },
+       {
+        "row": 5,
+        "col": 2,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "10"
+       },
+       {
+        "row": 5,
+        "col": 3,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "2,000"
+       },
+       {
+        "row": 5,
+        "col": 4,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "20,000"
+       },
+       {
+        "row": 6,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 4,
+        "text": "小計"
+       },
+       {
+        "row": 6,
+        "col": 4,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "133,000"
+       },
+       {
+        "row": 7,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 4,
+        "text": "消費税（10%）"
+       },
+       {
+        "row": 7,
+        "col": 4,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "13,300"
+       },
+       {
+        "row": 8,
+        "col": 0,
+        "row_span": 1,
+        "col_span": 4,
+        "text": "合計"
+       },
+       {
+        "row": 8,
+        "col": 4,
+        "row_span": 1,
+        "col_span": 1,
+        "text": "146,300"
+       }
+      ]
+     }
+    },
+    {
+     "type": "text",
+     "text": "有効期限: 2026年7月31日",
+     "bbox": [
+      0.081301,
+      0.55648,
+      0.293339,
+      0.572868
+     ],
+     "table": null
+    },
+    {
+     "type": "text",
+     "text": "備考: 納期はご発注後3週間以内です。",
+     "bbox": [
+      0.080422,
+      0.580228,
+      0.384516,
+      0.598321
+     ],
+     "table": null
+    },
+    {
+     "type": "page_footer",
+     "text": "北星電子株式会社 営業部",
+     "bbox": [
+      0.067567,
+      0.93051,
+      0.219326,
+      0.942815
+     ],
+     "table": null
+    }
+   ],
+   "fields": [
+    {
+     "key": "見積番号",
+     "value": "Q-2026-0142"
+    },
+    {
+     "key": "合計",
+     "value": "146,300"
+    },
+    {
+     "key": "有効期限",
+     "value": "2026年7月31日"
+    }
+   ]
+  }
+ ]
+}
