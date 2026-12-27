@@ -1,0 +1,9 @@
+# B: Docling 標準パイプライン。
+ocr_engine: easyocr
+ocr_languages: [ja, en]
+ocr_model_dir: null
+force_full_page_ocr: false
+table_mode: accurate
+layout_revision: 8f39ad3c0b4c58e9c2d2c84a38465abf757272d8
+tableformer_commit: fc0f2d45e2218ea24bce5045f58a389aed16dc23
+device: auto
