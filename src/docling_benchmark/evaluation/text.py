@@ -10,8 +10,9 @@ _ZERO_WIDTH = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff"))
 _SPACE_AT_CJK = re.compile(f"(?<=[{_CJK}]) | (?=[{_CJK}])")
 _TOKEN = re.compile(f"[{_CJK}]|[^\\s{_CJK}]+")
 _THOUSANDS = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
-# 負の符号は △▲ か、直前が英数字や % でない「-」（日付、型番、範囲の区切りは符号にしない）。
-_SIGN = re.compile(r"(?:[△▲] ?|(?<![0-9A-Za-z%])-)(?=\d)")
+# 負の符号は △▲ か、数字の前の「-」。英数字や % の直後（日付、型番）と、数字＋かな漢字1〜2字の直後（9時-17時）は区切り。
+_KANA_KANJI = "[\u3040-\u30ff\u4e00-\u9fff]"
+_SIGN = re.compile(rf"(?:[△▲] ?|(?<![0-9A-Za-z%])(?<!\d{_KANA_KANJI})(?<!\d{_KANA_KANJI}{{2}})-)(?=\d)")
 _NUMBER = re.compile("\u2212?\\d+(?:\\.\\d+)?")
 
 

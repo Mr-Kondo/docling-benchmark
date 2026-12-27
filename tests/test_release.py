@@ -28,7 +28,7 @@ def _stub(path: Path, body: str) -> None:
 
 TAG = "refs/tags/v0.1.0"
 TAG_REF = f"api repos/{{owner}}/{{repo}}/git/refs -f ref={TAG} -f sha={SHA}"
-CREATE = "release create v0.1.0 --verify-tag --title v0.1.0 --notes-file docs/release-notes/v0.1.0.md"
+CREATE = f"release create v0.1.0 --verify-tag --target {SHA} --title v0.1.0 --notes-file docs/release-notes/v0.1.0.md"
 # gh の代わり。呼び出しを calls に残し、環境変数で照会や作成を失敗させる。
 GH = """echo "$*" >>calls
 case "$1 $2" in
@@ -49,6 +49,7 @@ esac"""
         ),
         pytest.param("0.1.0\n", f"{OTHER}\t{TAG}\n", {}, False, False, False, id="tag-elsewhere"),
         pytest.param("0.1.0\n", f"{SHA}\t{TAG}\n", {"LIST_ERROR": "HTTP 502"}, False, False, False, id="list-fails"),
+        pytest.param("0.1.0\n", "", {"LIST_ERROR": "HTTP 502"}, False, False, False, id="list-fails-new"),
         pytest.param("0.1.0\n", "", {"REF_EXIT": "1"}, False, True, False, id="tag-made-meanwhile"),
         pytest.param("0.1.0\n", "", {"CREATE_EXIT": "1"}, False, True, True, id="create-fails"),
         pytest.param("0.1.0\n", f"{SHA}\t{TAG}\n", {"GIT_EXIT": "128"}, False, False, False, id="git-fails"),
