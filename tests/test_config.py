@@ -36,6 +36,7 @@ def test_yaml_and_set_override_the_defaults(tmp_path):
         "typo.dpi=1",
         "hybrid.rules.overlap.max_ioa=0.6",
         "benchmark.methods=[docling, granite]",
+        "benchmark.methods=[]",
         "benchmark.repetitions=two",
         "benchmark.warmup=1",
         "benchmark.repetitions=0",
