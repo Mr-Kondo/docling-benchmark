@@ -109,7 +109,7 @@ run ID は英数字と `._-` だけを使い、`.` では始めない。
 
 - 未知のキーと方式名は、エラーにする（打ち間違いを黙って無視しない）。
 - モデルの版（`revisions`、`layout_revision`、`tableformer_commit`）は、40桁の commit だけを受け付ける（参照が移ると、再開で重みが混ざる）。
-- 数値は有限で 0 以上、件数・DPI・時間・`max_new_tokens` は正にする。文字列の一覧は空にしない。
+- 数値は有限で 0 以上、割合と確信度は 1 以下、件数・DPI・時間・`max_new_tokens` は正にする。文字列の一覧は空にしない。
 - `--config` と同じフォルダーの `granite_v2.yaml`、`docling.yaml`、`hybrid.yaml` も読み、ファイル名を区分名にする。
 - `dtype: auto` は、CUDA で BF16 をハードウェア対応していれば bfloat16、それ以外は float32。`float16` も指定できる。
 - V2 のプリセットは bfloat16 を指定する。実効の dtype は、`TransformersVlmEngineOptions(torch_dtype=...)` で必ず渡す。
@@ -321,7 +321,8 @@ B が `ok` で要素が0件、暗い画素の割合が 0.0005 未満のページ
 3. 最後に完了の記録を書く（状態と、成果物の一覧・SHA-256）。
 
 再開とミラーからの復元では、一覧の成果物がすべてあり、ハッシュが一致するページだけを完了とする。
-反復1回目の `ok` と `partial` は、原出力と共通形式が一覧に無ければ完了にしない。
+反復1回目の `ok` と `partial` は、そのページの原出力と共通形式が一覧に無ければ完了にしない。
+成果物の解決先（リンクをたどった先）が run の外なら、完了にしない。
 評価と表示でも同じ照合をし、一致しない `ok`・`partial` は失敗に数え、本文を表示しない。
 精度は反復1回目の状態と出力を使い、1回目が失敗したページは未評価にする。
 
@@ -335,7 +336,7 @@ B が `ok` で要素が0件、暗い画素の割合が 0.0005 未満のページ
 | `failed`      | 例外、OOM、変換の失敗、一部成功で要素が0件、プロセス異常終了 | `attempts < max_attempts` なら再実行        |
 | `running`     | 実行中のまま残った（異常終了の跡）                           | 開始時に数えた1回を失敗とし、上限まで再実行 |
 
-- 同じ run は、`fcntl.flock` のロックで二重に起動させない。worker も自分のロックを持ち、親だけが止まって worker が残る間は再開を断る。1つの run ID は1台の VM で使う。
+- 同じ run は、`fcntl.flock` のロックで二重に起動させない。worker は親のロックを受け継ぎ、親だけが止まっても worker が残る間は再開を断る。1つの run ID は1台の VM で使う。
 - 開始時に入力を `inputs/` に複製し、SHA-256 を `run.json` に記録する。全方式と再開は、この複製を読む。
 - 再開は、条件が同じ run だけ。違いがあれば表示してエラーにする。条件は次のとおりで、設定は下の分だけを比べる。
   - 出力を変える設定: `granite_v2`、`docling`（`ocr_model_dir` を除く）、`hybrid`、`repetitions`、`warmup`、`page_timeout_s`。
@@ -386,6 +387,7 @@ B が `ok` で要素が0件、暗い画素の割合が 0.0005 未満のページ
 
 - `schema_version`、`doc_id` と `page_no` の一意性、入力の文書とのページ番号の過不足。
 - `type` の値、表のセルが格子に収まること、bbox の範囲と順序。
+- `category` と `variant` は `all` 以外の文字列（`all` は集計の合計に使う）。
 - `doc_id` はファイル名と一致させる。入力に無い文書の正解は読み飛ばす。
 - 正解の順は、ヘッダー、本文（段組は左の段から）、フッター。題は見た目の位置、図の中の文字は図の直後に置く。
 - 画像になった表も `table` にする。
@@ -500,14 +502,15 @@ eval は12ページ、dev は8ページ。これは仕様の「動作確認」�
 1. 条件のセル（リポジトリ、ref、入力、正解、方式、モデルサイズ、DPI、OCR 言語、反復回数、再開する run ID、Drive の利用）。
 2. 環境確認（`nvidia-smi`、Python、torch）。
 3. 取得・更新: GitHub から取る場合は、毎回 `origin` を指定のリポジトリにしてから `ref` を取る。
-   - Private は Colab の Secret `GITHUB_TOKEN` を `GIT_ASKPASS` で渡す。URL や `.git/config` には残さず、後で環境からも消す。
+   - Private は Colab の Secret `GITHUB_TOKEN` を `GIT_ASKPASS` で渡す。URL や `.git/config` には残さず、失敗しても環境から消す。
+   - git の設定で URL が書き換わる（`url.*.insteadOf`）ときは、トークンを渡さずに止める。上書き前の URL は表示しない。
    - `git bundle` を置いた場合は、Secret を使わず bundle から取る。
 4. `scripts/setup_colab.sh`: `uv venv --seed --system-site-packages` で `/content/venv`（システムの torch を利用）を作る。固定版を入れ、import と CUDA を確かめる。
 5. Drive の接続（任意。既定はオフ）。入力は `/content` に複製して使い、結果は `--mirror` で Drive に残す。
 6. CLI の実行とログ表示。CLI は `/content/venv/bin/python` で動かす。
 7. 集計・グラフ・ページの比較表示。Notebook のカーネルで、`src` を `sys.path` に足して読む。
 
-setup が失敗したとき、実行の終了コードが 0・1 以外のときは、そのセルで止める（古い報告を表示しない）。
+setup が失敗したとき、実行の終了コードが 0・1 以外のとき、報告の出力行（`report: <パス>`）が無いときは、そのセルで止める（古い報告を表示しない）。
 
 `setup_colab.sh` は、`requirements-colab.txt` を `--no-deps` で入れ、本体も `--no-deps -e` で別に入れる。
 `requirements-colab.txt` は次で作り、`uv.lock` との一致は CI で確かめる。
