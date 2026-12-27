@@ -45,7 +45,7 @@
   VRAM のピークは A 2404、B 1134、C 3218 MiB。C の RAM のピークは 2432 MiB。
 - I-01〜I-04: CUDA で 8 件が成功した。
 - dev の CER の平均は A 0.030、B 0.488、C 0.064。
-- 手元の CPU（Mac）と指標が違うのは B だけ（dev の CER の平均は CPU 0.472、T4 0.488）で、走査の3ページ。
+- 手元の CPU（Mac）と CER が違うのは B の走査3ページだけ（dev の CER の平均は CPU 0.472、T4 0.488）。
   - CER（CPU → T4）: `report_ja_scan_medium` 0.492 → 0.636、`invoice_en_scan_medium` 0.456 → 0.435、
     `invoice_en_scan_weak` 0.312 → 0.318。
   - `report_ja_scan_medium` は、T4 で段落の後半が読めなかった。
