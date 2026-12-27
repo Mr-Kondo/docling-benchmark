@@ -7,6 +7,7 @@ from pathlib import Path
 
 from . import runner
 from .config import METHODS, ConfigError, load_config
+from .evaluation.aggregate import evaluate_run
 
 # run の引数と、上書きする benchmark 区分のキー。
 _PATHS = {"input": "input_dir", "ground_truth": "ground_truth_dir", "output": "output_dir", "mirror": "mirror_dir"}
@@ -22,6 +23,9 @@ def _parser() -> argparse.ArgumentParser:
     for name in _PATHS:
         run.add_argument(f"--{name.replace('_', '-')}")
     run.add_argument("--set", action="append", default=[], dest="overrides", metavar="区分.キー=値")
+    evaluate = commands.add_parser("evaluate", help="指標を再計算する")
+    evaluate.add_argument("--run", required=True)
+    evaluate.add_argument("--ground-truth", required=True)
     worker = commands.add_parser("worker", help="内部用: 1方式を処理する")
     worker.add_argument("--run", required=True)
     worker.add_argument("--method", required=True, choices=METHODS)
@@ -34,6 +38,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "worker":
             return runner.run_worker(Path(args.run), args.method)
+        if args.command == "evaluate":
+            evaluate_run(Path(args.run), Path(args.ground_truth))
+            return 0
         config = load_config(Path(args.config), args.overrides)
         for name, key in _PATHS.items():
             if getattr(args, name) is not None:

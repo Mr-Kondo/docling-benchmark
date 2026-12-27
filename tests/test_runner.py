@@ -292,6 +292,24 @@ def test_worker_processes_record_unsupported_inputs_without_loading(tmp_path, se
         assert (run_dir / "logs" / f"{method}.log").is_file()
 
 
+def test_ground_truth_is_checked_before_the_run_and_evaluated_after(tmp_path, setup, world):
+    truth = tmp_path / "gt"
+    truth.mkdir()
+    (truth / "doc.json").write_text("{", encoding="utf-8")
+    with pytest.raises(ConfigError, match="doc.json"):
+        runner.run(setup(f"benchmark.ground_truth_dir={truth}"), spawn=world.spawn)
+    assert not (tmp_path / "runs").exists()
+    element = {"type": "text", "text": "page 1", "bbox": None, "table": None}
+    pages = [{"page_no": n, "elements": [element], "fields": []} for n in (1, 2)]
+    ground_truth = {"schema_version": 1, "doc_id": "doc", "category": "c", "variant": "digital", "pages": pages}
+    (truth / "doc.json").write_text(json.dumps(ground_truth), encoding="utf-8")
+    config = setup(f"benchmark.ground_truth_dir={truth}", f"benchmark.mirror_dir={tmp_path / 'mirror'}")
+    assert runner.run(config, spawn=world.spawn) == 0
+    run_dir = run_dir_of(tmp_path)
+    assert (run_dir / "eval" / "pages.csv").is_file()
+    assert (tmp_path / "mirror" / run_dir.name / "eval" / "summary.csv").is_file()
+
+
 def test_cli_exit_code_for_configuration_errors(tmp_path, setup, capsys):
     setup()  # benchmark.yaml と入力を作る
     args = ["run", "--config", str(tmp_path / "benchmark.yaml"), "--input", str(tmp_path / "in")]

@@ -30,6 +30,7 @@ from .environment import (
     torch_info,
     vram_peak,
 )
+from .evaluation.aggregate import evaluate_run, load_ground_truth
 from .evaluation.text import normalize, page_text
 from .inputs import copy_inputs, discover, doc_id_of, image_warnings, render_page, sha256_of
 from .normalization import to_common
@@ -61,6 +62,8 @@ def run(config: dict, run_id: str | None = None, spawn=None) -> int:
     with _locked(run_dir):
         if run_id is not None:
             _update_for_resume(run_dir, config)
+            inputs = _read_json(run_dir / "run.json")["inputs"]
+            load_ground_truth(settings["ground_truth_dir"], {d["doc_id"]: d["pages"] for d in inputs if d["supported"]})
         _log.info("run: %s", run_dir)
         _sync(run_dir, mirror)
         for method in settings["methods"]:
@@ -71,6 +74,8 @@ def run(config: dict, run_id: str | None = None, spawn=None) -> int:
                 _log.error("%s の worker が終了コード %s で終了しました（logs/%s.log）", method, code, method)
                 _mark_crashed(run_dir, method, code)
             _sync(run_dir, mirror)
+        evaluate_run(run_dir, settings["ground_truth_dir"])
+        _sync(run_dir, mirror)
         return _exit_code(run_dir, settings["methods"])
 
 
@@ -313,6 +318,8 @@ def _create_run(config: dict, output: Path) -> Path:
     docs, unsupported = discover(Path(config["benchmark"]["input_dir"]))
     if not docs and not unsupported:
         raise ConfigError(f"入力がありません: {config['benchmark']['input_dir']}")
+    # 正解の誤りは、実行の前に止める。
+    load_ground_truth(config["benchmark"]["ground_truth_dir"], {d.doc_id: d.pages for d in docs})
     output.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     run_dir, number = output / stamp, 1
