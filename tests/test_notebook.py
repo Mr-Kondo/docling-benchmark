@@ -119,6 +119,29 @@ def test_a_failed_fetch_does_not_leave_the_token_behind(tmp_path, monkeypatch):
     assert envs and all("GITHUB_TOKEN" not in env for env in envs)  # 例外の情報から辞書を辿っても残らない
 
 
+def test_a_git_that_cannot_start_does_not_leave_the_token_in_the_error(tmp_path, monkeypatch):
+    cell, names, _ = fetch_cell(tmp_path, monkeypatch, origin="https://github.com/other/repo.git")
+    fake = subprocess.run
+
+    def no_process(command, env=None, **kwargs):
+        if "fetch" in command:
+            env_list = [f"{key}={value}" for key, value in env.items()]  # subprocess が起動の時に作る写し
+            raise OSError(11, f"Resource temporarily unavailable ({len(env_list)})")
+        return fake(command, env=env, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", no_process)
+    with pytest.raises(RuntimeError) as failed:
+        exec(cell, names)
+    seen, error = [], failed.value
+    while error:
+        trace = error.__traceback__.tb_next  # 先頭は、このテスト自身
+        while trace:  # IPython は、例外の trace とその変数を保持する
+            seen.append(repr(trace.tb_frame.f_locals))
+            trace = trace.tb_next
+        error = error.__context__ or error.__cause__
+    assert seen and "dummy-value" not in "".join(seen)
+
+
 def test_a_failed_setup_stops_the_notebook():
     lines = cell_with("setup_colab.sh").splitlines()
     cell = "\n".join("_exit_code = 1" if line.startswith("!") else line for line in lines)
