@@ -63,7 +63,8 @@ def inputs(tmp_path_factory):
 
 
 def settings(**overrides):
-    config = load_config(CONFIGS / "benchmark.yaml", ["docling.device=cpu", "granite_v2.device=cpu"])
+    device = os.environ.get("MODEL_DEVICE", "cpu")  # Colab の GPU では cuda を渡す。
+    config = load_config(CONFIGS / "benchmark.yaml", [f"docling.device={device}", f"granite_v2.device={device}"])
     assert config["docling"]["layout_revision"] == DEFAULTS["docling"]["layout_revision"]
     for section, values in overrides.items():
         config[section] |= values
