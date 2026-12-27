@@ -71,7 +71,10 @@ _NULLABLE = {
     "granite_v2.max_new_tokens": int,
     "docling.ocr_model_dir": str,
 }
+# 2つの型を取るキー。
+_UNIONS = {"granite_v2.fine_route": (str, bool)}
 _CHOICES = {
+    "granite_v2.fine_route": ("auto", True, False),
     "benchmark.methods": METHODS,
     "granite_v2.model_size": ("500m", "2b"),
     "granite_v2.dtype": ("auto", "float16", "float32", "bfloat16"),
@@ -107,6 +110,8 @@ def _checked(value, default, key: str):
         return merged
     if key in _NULLABLE:
         ok = value is None or (isinstance(value, _NULLABLE[key]) and not isinstance(value, bool))
+    elif key in _UNIONS:
+        ok = isinstance(value, _UNIONS[key])
     elif isinstance(default, bool):
         ok = isinstance(value, bool)
     elif isinstance(default, (int, float)):

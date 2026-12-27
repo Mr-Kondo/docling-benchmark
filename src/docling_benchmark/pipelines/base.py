@@ -4,12 +4,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
+from docling_core.types.doc import ContentLayer
+
 
 @dataclass
 class PageOutput:
     status: str  # ok / partial / failed / unsupported
     document: object | None = None  # DoclingDocument
-    raw: str | None = None
+    raw: str | dict | None = None  # 原出力（辞書は JSON で保存する）
     raw_ext: str = "json"
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -24,6 +26,12 @@ class Method(Protocol):
     def warmup(self, path: Path, page_no: int) -> None: ...
     def convert_page(self, path: Path, page_no: int) -> PageOutput: ...
     def describe(self) -> dict: ...
+
+
+def count_elements(document) -> int:
+    """本文と柱（furniture）の要素の数。"""
+    layers = {ContentLayer.BODY, ContentLayer.FURNITURE}
+    return sum(1 for _ in document.iterate_items(traverse_pictures=True, included_content_layers=layers))
 
 
 def decide_status(conversion: str, n_elements: int) -> str:

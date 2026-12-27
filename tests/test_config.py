@@ -42,6 +42,8 @@ def test_yaml_and_set_override_the_defaults(tmp_path):
         "benchmark.max_attempts=0",
         "granite_v2.dpi=0",
         "granite_v2.dtype=float8",
+        "granite_v2.fine_route=1",
+        "granite_v2.fine_route=fine",
         "granite_v2.dpi",
         "dpi=200",
     ],
@@ -50,6 +52,12 @@ def test_unknown_keys_names_and_wrong_types_are_errors(tmp_path, override):
     path = write(tmp_path, "benchmark.yaml", "{}\n")
     with pytest.raises(ConfigError):
         load_config(path, [override])
+
+
+@pytest.mark.parametrize(("text", "value"), [("true", True), ("false", False), ("auto", "auto")])
+def test_fine_route_accepts_auto_or_a_boolean(tmp_path, text, value):
+    path = write(tmp_path, "benchmark.yaml", "{}\n")
+    assert load_config(path, [f"granite_v2.fine_route={text}"])["granite_v2"]["fine_route"] == value
 
 
 def test_unknown_key_in_a_yaml_file_is_an_error(tmp_path):

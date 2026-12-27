@@ -1,8 +1,9 @@
 """状態の変換（U-24）。"""
 
 import pytest
+from docling_core.types.doc import ContentLayer, DocItemLabel, DoclingDocument
 
-from docling_benchmark.pipelines.base import decide_status
+from docling_benchmark.pipelines.base import count_elements, decide_status
 from docling_benchmark.pipelines.granite_v2 import doclang_closed, judge
 
 CLOSED = '<doclang version="1"><text>x</text></doclang>'
@@ -57,3 +58,10 @@ def test_closed_output_stays_ok_after_the_time_limit():
 
 def test_conversion_failure_is_failed_even_with_closed_output():
     assert judge("failure", CLOSED, 3, "end_of_sequence", elapsed_s=1.0, limit_s=900)[0] == "failed"
+
+
+def test_elements_are_counted_in_body_and_furniture():
+    document = DoclingDocument(name="x")
+    assert count_elements(document) == 0
+    document.add_text(label=DocItemLabel.PAGE_HEADER, text="社外秘", content_layer=ContentLayer.FURNITURE)
+    assert count_elements(document) == 1
