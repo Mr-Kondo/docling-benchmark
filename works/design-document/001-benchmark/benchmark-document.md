@@ -503,7 +503,7 @@ eval は12ページ、dev は8ページ。これは仕様の「動作確認」�
 1. 条件のセル（リポジトリ、ref、入力、正解、方式、モデルサイズ、DPI、OCR 言語、反復回数、再開する run ID、Drive の利用）。
 2. 環境確認（`nvidia-smi`、Python、torch）。
 3. 取得・更新: GitHub から取る場合は、毎回 `origin` を指定のリポジトリにしてから `ref` を取る。
-   - Private は Colab の Secret `GITHUB_TOKEN` を `GIT_ASKPASS` で渡す。URL や `.git/config` には残さず、失敗しても環境から消す。
+   - Private は Colab の Secret `GITHUB_TOKEN` を `GIT_ASKPASS` で渡す。URL や `.git/config` には残さず、失敗しても環境から消す。起動の失敗の例外も引き継がない（環境変数の写しを持つ）。
    - git の設定で URL が書き換わる（`url.*.insteadOf`）ときは、トークンを渡さずに止める。上書き前の URL は表示しない。
    - `git bundle` を置いた場合は、Secret を使わず bundle から取る。
 4. `scripts/setup_colab.sh`: `uv venv --seed --system-site-packages` で `/content/venv`（システムの torch を利用）を作る。固定版を入れ、import と CUDA を確かめる。
