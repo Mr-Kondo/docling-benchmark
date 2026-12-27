@@ -35,6 +35,7 @@ from .evaluation.text import normalize, page_text
 from .inputs import copy_inputs, discover, doc_id_of, image_warnings, render_page, sha256_of
 from .pipelines import create
 from .pipelines.base import PageOutput, common_of
+from .visualization.report import write_report
 
 _log = logging.getLogger(__name__)
 _SUCCESS = ("ok", "partial")
@@ -74,6 +75,7 @@ def run(config: dict, run_id: str | None = None, spawn=None) -> int:
                 _mark_crashed(run_dir, method, code)
             _sync(run_dir, mirror)
         evaluate_run(run_dir, settings["ground_truth_dir"])
+        write_report(run_dir)
         _sync(run_dir, mirror)
         return _exit_code(run_dir, settings["methods"])
 

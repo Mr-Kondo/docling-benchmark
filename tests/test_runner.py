@@ -308,6 +308,7 @@ def test_ground_truth_is_checked_before_the_run_and_evaluated_after(tmp_path, se
     run_dir = run_dir_of(tmp_path)
     assert (run_dir / "eval" / "pages.csv").is_file()
     assert (tmp_path / "mirror" / run_dir.name / "eval" / "summary.csv").is_file()
+    assert "B: Docling 標準" in (tmp_path / "mirror" / run_dir.name / "report.html").read_text(encoding="utf-8")
 
 
 def test_cli_exit_code_for_configuration_errors(tmp_path, setup, capsys):

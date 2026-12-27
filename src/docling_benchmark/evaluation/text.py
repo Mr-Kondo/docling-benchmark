@@ -4,8 +4,6 @@ import re
 import unicodedata
 from collections import Counter
 
-from rapidfuzz.distance import Levenshtein
-
 # 日本語と中国語の文字（記号、仮名、漢字の拡張を含む）。1文字を1トークンにする。
 _CJK = "\u3001-\u303f\u3040-\u30ff\u31f0-\u31ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U0002fa1f"
 _ZERO_WIDTH = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff"))
@@ -42,11 +40,15 @@ def page_text(elements: list[dict]) -> str:
 
 
 def cer(reference: str, hypothesis: str) -> float | None:
+    from rapidfuzz.distance import Levenshtein  # 表示は page_text だけを使うので、ここで読み込む。
+
     ref, hyp = normalize(reference), normalize(hypothesis)
     return Levenshtein.distance(ref, hyp) / len(ref) if ref else None
 
 
 def wer(reference: str, hypothesis: str) -> float | None:
+    from rapidfuzz.distance import Levenshtein
+
     ref, hyp = tokenize(reference), tokenize(hypothesis)
     return Levenshtein.distance(ref, hyp) / len(ref) if ref else None
 
