@@ -435,6 +435,9 @@ def report_ja(s: Sheet) -> None:
         "・6月に全ラインの端子を点検する。",
     ):
         y = s.line(60, y, item, kind="list_item") + 8
+    s.line(50, y + 16, "4. 対応の流れ", size=13, kind="section_header")
+    nodes = [("点検", 75, y + 55, 100, 40), ("原因調査", 247, y + 55, 100, 40), ("対策", 420, y + 55, 100, 40)]
+    s.diagram((60, y + 40, 535, y + 110), nodes, [(0, 1), (1, 2)])  # 図と中の要素の重なりを確かめる
     s.line(295, 800, "1", size=8, kind="page_footer")
     s.field("稼働率", "97.8%")
     s.field("計画外停止", "2")
