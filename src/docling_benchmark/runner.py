@@ -425,7 +425,9 @@ def _sync(run_dir: Path, mirror: Path | None) -> None:
                 if copied.st_size == source.st_size and copied.st_mtime_ns >= source.st_mtime_ns:
                     continue
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(path, target)
+            temporary = target.with_name(target.name + ".tmp")  # 途中で切れても、前の版を残す。
+            shutil.copy2(path, temporary)
+            temporary.replace(target)
     except OSError as exc:
         _log.warning("ミラーに書けません: %s: %s", target_root, exc)
 

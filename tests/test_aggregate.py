@@ -201,3 +201,10 @@ def test_cli_evaluate_writes_the_tables(tmp_path):
     assert cli.main(["evaluate", "--run", str(run), "--ground-truth", str(tmp_path / "gt")]) == 0
     assert (run / "eval" / "summary.csv").is_file()
     assert cli.main(["evaluate", "--run", str(run), "--ground-truth", str(tmp_path / "missing")]) == 2
+
+
+def test_a_page_time_is_the_median_of_its_repetitions(tmp_path):
+    pages = {("docling", "a", 1, rep): {"status": "ok", "seconds": s} for rep, s in ((1, 1.0), (2, 1.0), (3, 100.0))}
+    run = make_run(tmp_path, [("a", 1, True)], ["docling"], pages, repetitions=3)
+    rows, _ = evaluate_run(run, None)
+    assert rows[0]["seconds"] == 1.0

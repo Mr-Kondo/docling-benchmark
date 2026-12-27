@@ -178,7 +178,7 @@ def _page_row(run_dir: Path, method: str, doc: dict, page_no: int, repetitions: 
         "variant": truth["variant"] if truth else "unknown",
         "status": status,
         "evaluated": bool(metrics),
-        "seconds": statistics.fmean(seconds) if seconds else None,
+        "seconds": _median(seconds),
         "ram_peak_mb": _peak(r.get("ram_peak_mb") for r in records),
         "vram_allocated_mb": _peak(v.get("allocated_mb") for v in vram),
         "vram_reserved_mb": _peak(v.get("reserved_mb") for v in vram),
