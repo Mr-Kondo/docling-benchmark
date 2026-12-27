@@ -122,6 +122,8 @@ def _checked(value, default, key: str):
         ok = all(v in _CHOICES[key] for v in (value if isinstance(value, list) else [value]))
     if ok and key in _POSITIVE:
         ok = value > 0
+    if ok and key == "benchmark.methods":
+        ok = bool(value)  # 空だと、何も測らずに成功したように見える。
     if not ok:
         raise ConfigError(f"{key} の値が不正です: {value!r}")
     return value

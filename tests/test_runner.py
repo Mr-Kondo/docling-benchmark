@@ -3,6 +3,7 @@
 import fcntl
 import itertools
 import json
+import pathlib
 import shutil
 
 import pypdfium2
@@ -270,6 +271,22 @@ def test_unwritable_mirror_only_warns(tmp_path, setup, world, caplog):
     (tmp_path / "file").write_text("x")
     assert runner.run(setup(f"benchmark.mirror_dir={tmp_path / 'file'}"), spawn=world.spawn) == 0
     assert "ミラーに書けません" in caplog.text
+
+
+def test_a_failed_mirror_copy_keeps_the_previous_file(tmp_path, monkeypatch):
+    run_dir, mirror = tmp_path / "runs" / "r1", tmp_path / "mirror"
+    run_dir.mkdir(parents=True)
+    (run_dir / "run.json").write_text('{"a": 1}')
+    runner._sync(run_dir, mirror)
+    (run_dir / "run.json").write_text('{"a": 1, "b": 2}')
+
+    def broken_copy(source, target):
+        pathlib.Path(target).write_text('{"a"')  # 途中で切れる
+        raise OSError("切断")
+
+    monkeypatch.setattr(runner.shutil, "copy2", broken_copy)
+    runner._sync(run_dir, mirror)
+    assert json.loads((mirror / "r1" / "run.json").read_text()) == {"a": 1}
 
 
 def test_run_json_records_conditions_without_secrets(tmp_path, setup, world, monkeypatch):
