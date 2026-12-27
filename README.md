@@ -65,7 +65,7 @@ uv run python scripts/generate_report.py --run feedback/runs/<run ID>
 | `pages/<方式>/<文書>/`       | ページごとの状態、時間、メモリ、警告、C の判定ログ        |
 | `raw/`、`common/`、`export/` | 原出力、共通形式、Markdown と HTML                        |
 | `eval/`                      | ページ別の指標（`pages.csv`）と集計（`summary.csv`）      |
-| `report.html`                | 集計表、グラフ、失敗の一覧                                |
+| `report/report.html`         | 集計表（全体、デジタルとスキャン別）、グラフ、失敗の一覧  |
 | `logs/`                      | 方式ごとの実行ログ                                        |
 
 ページの状態は `ok`、`partial`、`failed`、`unsupported`（未対応の形式）で、評価の無いページと分けて数えます。
@@ -98,3 +98,4 @@ uv run pytest
 - データは小さい合成文書である（eval 12ページ）。結果を実際の業務文書に当てはめるには、追加の評価が必要である。
 - Colab の T4 は BF16 を使えないので、既定は float32 である。
 - A の速度と精度は、ページの描画の DPI（既定 144）で変わる。
+- Tesseract への切り替え（`docling.ocr_engine=tesseract`）は、実機で確かめていない。
