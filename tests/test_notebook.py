@@ -65,7 +65,7 @@ class SecretNotFoundError(Exception):
 
 def fetch_cell(
     tmp_path, monkeypatch, *, origin, rewrite=None, fail_on=None, envs=None, calls=None, probe=NEEDS_AUTH,
-    secret_error=None,
+    secret_error=None, rewrite_only_in_work=False,
 ):
     """取得のセルを、偽の git と Secret で実行する準備。(セル, 名前空間, トークンを送った先) を返す。"""
     work = tmp_path / "work"
@@ -84,7 +84,8 @@ def fetch_cell(
             current[0] = command[-1]
         out = current[0] if "get-url" in command else ""
         if "--get-url" in command:  # ls-remote --get-url は、git の設定で書き換えた後の URL を返す
-            out = rewrite or (current[0] if command[-1] == "origin" else command[-1])
+            applies = rewrite and (not rewrite_only_in_work or "-C" in command)  # 作業フォルダーだけの設定
+            out = rewrite if applies else (current[0] if command[-1] == "origin" else command[-1])
         if env and "GITHUB_TOKEN" in env and {"clone", "fetch"} & set(command):
             sent_to.append(command[command.index("clone") + 1] if "clone" in command else current[0])
         if "clone" in command:
@@ -127,11 +128,16 @@ def test_the_token_is_only_sent_to_the_requested_repository(tmp_path, monkeypatc
     assert "s3cret" not in capsys.readouterr().out  # 上書き前の URL は表示しない
 
 
-@pytest.mark.parametrize("origin", [None, "https://github.com/other/repo.git"])
-def test_the_token_is_not_sent_when_git_rewrites_the_url(tmp_path, monkeypatch, origin):
+@pytest.mark.parametrize(
+    ("origin", "in_work_only"),
+    [(None, False), ("https://github.com/other/repo.git", False), ("https://github.com/other/repo.git", True)],
+    ids=["new", "existing", "work-folder-config"],
+)
+def test_the_token_is_not_sent_when_git_rewrites_the_url(tmp_path, monkeypatch, origin, in_work_only):
     rewrite = "https://mirror.example.invalid/x.git"
     cell, names, sent_to = fetch_cell(
-        tmp_path, monkeypatch, origin=origin, rewrite=rewrite, secret_error=AssertionError
+        tmp_path, monkeypatch, origin=origin, rewrite=rewrite, rewrite_only_in_work=in_work_only,
+        secret_error=AssertionError,
     )
     with pytest.raises(AssertionError, match="insteadOf"):
         exec(cell, names)
@@ -213,7 +219,7 @@ def test_a_failure_other_than_github_authentication_does_not_read_the_secret(tmp
 
 @pytest.mark.parametrize("ref", ["--recurse-submodules=yes", "main\0", "main\n"], ids=["option", "nul", "newline"])
 def test_a_ref_that_git_would_not_read_as_a_ref_stops_before_the_secret(tmp_path, monkeypatch, ref):
-    """U-35: オプションに見える REF や制御文字を含む REF は、git と Secret を使う前に止まる。"""
+    """U-35: オプションに見える REF や制御文字を含む REF は、通信する git と Secret の取得より前に止まる。"""
     calls = []
     cell, names, sent_to = fetch_cell(tmp_path, monkeypatch, origin=None, calls=calls, secret_error=AssertionError)
     names["REF"] = ref
