@@ -6,15 +6,17 @@ GPU は T4 を使います。A100 などの上位の GPU は使いません。
 
 ## ブラウザーで使う
 
-1. GitHub で fine-grained token を作る。対象はこのリポジトリだけ、権限は Contents の Read-only だけにする。
-2. Colab で Notebook を開く。
-   - 「ファイル → ノートブックを開く → GitHub」で「プライベート リポジトリも含める」を選ぶか、
-     `notebooks/benchmark.ipynb` をアップロードする。
-3. 左の鍵のアイコン（Secrets）に `GITHUB_TOKEN` の名前で token を登録し、この Notebook からの読み取りを許可する。
-   token を Notebook や出力に書かない。
-4. 「ランタイム → ランタイムのタイプを変更」で T4 GPU を選ぶ。
-5. 条件のセルを確認し、上から順に実行する。
-6. 終わったら「ランタイム → ランタイムを接続解除して削除」を選ぶ。
+1. Colab で Notebook を開く。
+   - 「ファイル → ノートブックを開く → GitHub」で選ぶか、`notebooks/benchmark.ipynb` をアップロードする。
+     非公開のコピーは「プライベート リポジトリも含める」を選ぶ。
+2. 非公開のコピーを使うときだけ、token を登録する（公開リポジトリには要らない）。
+   - GitHub で fine-grained token を作る。対象はそのリポジトリだけ、権限は Contents の Read-only だけにする。
+   - 左の鍵のアイコン（Secrets）に `GITHUB_TOKEN` の名前で登録し、この Notebook からの読み取りを許可する。
+     token を Notebook や出力に書かない。
+   - 条件のセルの `REPO` を、そのリポジトリにする。
+3. 「ランタイム → ランタイムのタイプを変更」で T4 GPU を選ぶ。
+4. 条件のセルを確認し、上から順に実行する。
+5. 終わったら「ランタイム → ランタイムを接続解除して削除」を選ぶ。
 
 ### Drive
 

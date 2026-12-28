@@ -9,13 +9,15 @@ Google Colab の T4 を想定しています。処理は Python にまとめ、�
 | B    | `docling`    | Docling の標準パイプライン（heron レイアウト、TableFormer、OCR） |
 | C    | `hybrid`     | B の結果を品質で判定し、問題のあるページだけ A で再解析する      |
 
+関連リンク: [Docling](https://github.com/docling-project/docling)、Granite Docling V2（[500M](https://huggingface.co/ibm-granite/granite-docling-v2-500m)、[2B](https://huggingface.co/ibm-granite/granite-docling-v2-2b)）
+
 ## Colab で使う
 
 [`notebooks/benchmark.ipynb`](notebooks/benchmark.ipynb) を使います。詳しい手順は [docs/colab.md](docs/colab.md) にまとめています。
 
 [Colab で開く](https://colab.research.google.com/github/Mr-Kondo/docling-benchmark/blob/main/notebooks/benchmark.ipynb)
 
-現在の Notebook は、GitHub からコードを取得するときに Colab の Secrets から `GITHUB_TOKEN` を読み込みます。公開リポジトリでも、未登録のままだとコードの取得で止まる見込みです。[docs/colab.md](docs/colab.md) の手順に沿って `GITHUB_TOKEN` を登録し、この Notebook からの読み取りを許可してください。
+公開リポジトリの取得に token は要りません。非公開のコピーを使う場合は、Colab の Secrets に `GITHUB_TOKEN` を登録し、この Notebook からの読み取りを許可してください（手順は [docs/colab.md](docs/colab.md)）。
 
 ## 実測結果（T4）
 
@@ -119,3 +121,14 @@ uv run pytest
 - Colab の T4 は BF16 に対応していないため、既定は `float32` です。
 - 方式 A の速度と精度は、ページ描画の DPI（既定 144）によって変わります。
 - Tesseract への切り替え（`docling.ocr_engine=tesseract`）は実機で未確認です。
+
+## ライセンス
+
+コード、文書、`data/` の合成データは Apache License 2.0 です（[LICENSE](LICENSE)）。PDF に埋め込んだ IPAex ゴシックには、IPA フォントライセンス v1.0 が適用されます。
+
+実行時に取得するモデルとライブラリには、それぞれのライセンスが適用されます。
+
+- Granite Docling V2（500M・2B）とレイアウトモデル heron: Apache-2.0
+- TableFormer（docling-models）: CDLA-Permissive-2.0
+- Docling: MIT
+- EasyOCR: Apache-2.0
