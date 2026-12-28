@@ -188,8 +188,10 @@ def test_a_public_repository_is_fetched_without_the_secret(tmp_path, monkeypatch
     exec(cell, names)
     work = str(tmp_path / "work")
     clone = [[*NET, "clone", URL, work]] if origin is None else []
+    where = [] if origin is None else ["-C", work]  # 書き換えの事前検査と通信は、同じ設定を読むフォルダーで行う
+    assert [*where, "ls-remote", "--get-url", URL] in [command[1:] for command, _ in calls]
     assert [command[1:] for command, env in calls if env] == [
-        [*NET, "ls-remote", URL, "HEAD"],
+        [*where, *NET, "ls-remote", URL, "HEAD"],
         *clone,
         ["-C", work, *NET, "fetch", "--no-recurse-submodules", "origin", "some-ref"],  # 子の git に token を渡さない
     ]
