@@ -7,7 +7,8 @@ GPU は T4 を使います。A100 などの上位の GPU は使いません。
 ## ブラウザーで使う
 
 1. Colab で Notebook を開く。
-   - 「ファイル → ノートブックを開く → GitHub」で選ぶか、`notebooks/benchmark.ipynb` をアップロードする。
+   - README の「Colab で開く」リンクから開く。「ファイル → ノートブックを開く → GitHub」で選ぶか、
+     `notebooks/benchmark.ipynb` をアップロードしてもよい。
      非公開のコピーは「プライベート リポジトリも含める」を選ぶ。
 2. 非公開のコピーを使うときだけ、token を登録する（公開リポジトリには要らない）。
    - GitHub で fine-grained token を作る。対象はそのリポジトリだけ、権限は Contents の Read-only だけにする。

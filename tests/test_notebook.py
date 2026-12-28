@@ -130,8 +130,10 @@ def test_the_token_is_only_sent_to_the_requested_repository(tmp_path, monkeypatc
 @pytest.mark.parametrize("origin", [None, "https://github.com/other/repo.git"])
 def test_the_token_is_not_sent_when_git_rewrites_the_url(tmp_path, monkeypatch, origin):
     rewrite = "https://mirror.example.invalid/x.git"
-    cell, names, sent_to = fetch_cell(tmp_path, monkeypatch, origin=origin, rewrite=rewrite)
-    with pytest.raises(AssertionError):
+    cell, names, sent_to = fetch_cell(
+        tmp_path, monkeypatch, origin=origin, rewrite=rewrite, secret_error=AssertionError
+    )
+    with pytest.raises(AssertionError, match="insteadOf"):
         exec(cell, names)
     assert sent_to == []
 
@@ -196,16 +198,28 @@ def test_a_public_repository_is_fetched_without_the_secret(tmp_path, monkeypatch
     [
         "fatal: unable to access 'https://github.com/': Could not resolve host: github.com\n",
         "fatal: could not read Password for 'http://user@proxy.example.invalid:8080': terminal prompts disabled\n",
+        f"remote: {NEEDS_AUTH}fatal: unable to access 'https://github.com/': The requested URL returned error: 500\n",
     ],
-    ids=["network", "proxy"],
+    ids=["network", "proxy", "server-text"],
 )
 def test_a_failure_other_than_github_authentication_does_not_read_the_secret(tmp_path, monkeypatch, capsys, error):
-    """U-33: GitHub の認証が要る場合を除く失敗（通信、プロキシなど）では、Secret を読まずに止まる。"""
+    """U-33: GitHub の認証が要る場合を除く失敗（通信、プロキシ、応答本文など）では、Secret を読まずに止まる。"""
     cell, names, sent_to = fetch_cell(tmp_path, monkeypatch, origin=None, probe=error, secret_error=AssertionError)
     with pytest.raises(subprocess.CalledProcessError):
         exec(cell, names)
     assert sent_to == []
     assert error.strip() in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("ref", ["--recurse-submodules=yes", "main\0", "main\n"], ids=["option", "nul", "newline"])
+def test_a_ref_that_git_would_not_read_as_a_ref_stops_before_the_secret(tmp_path, monkeypatch, ref):
+    """U-35: オプションに見える REF や制御文字を含む REF は、git と Secret を使う前に止まる。"""
+    calls = []
+    cell, names, sent_to = fetch_cell(tmp_path, monkeypatch, origin=None, calls=calls, secret_error=AssertionError)
+    names["REF"] = ref
+    with pytest.raises(AssertionError, match="REF"):
+        exec(cell, names)
+    assert sent_to == [] and calls == []
 
 
 def test_a_private_repository_without_the_secret_stops_with_the_secret_error(tmp_path, monkeypatch, capsys):
