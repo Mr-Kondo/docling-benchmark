@@ -54,8 +54,11 @@ def cell_with(marker):
 
 URL = "https://x-access-token@github.com/Mr-Kondo/docling-benchmark.git"
 RUN = subprocess.run  # 偽の git を入れる前の本物（askpass の実行に使う）
-# ネットワークに出る git に毎回付ける引数（認証情報の補助、問いの文の設定、redirect を止める）。
-NET = ["-c", "credential.helper=", "-c", "credential.useHttpPath=false", "-c", f"http.{URL}.followRedirects=false"]
+# ネットワークに出る git に毎回付ける引数（認証情報の補助、問いの文の設定、redirect、URL の書き換えを止める）。
+NET = [
+    "-c", "credential.helper=", "-c", "credential.useHttpPath=false", "-c", f"http.{URL}.followRedirects=false",
+    "-c", f"url.{URL}.insteadOf={URL}",  # 最長一致の置き換えは、ほかの url.*.insteadOf より優先する
+]
 NEEDS_AUTH = "fatal: could not read Password for 'https://x-access-token@github.com': terminal prompts disabled\n"
 
 
@@ -82,10 +85,11 @@ def fetch_cell(
             return subprocess.CompletedProcess(command, 128 if probe else 0, "", probe or "")
         if "set-url" in command:
             current[0] = command[-1]
-        out = current[0] if "get-url" in command else ""
-        if "--get-url" in command:  # ls-remote --get-url は、git の設定で書き換えた後の URL を返す
-            applies = rewrite and (not rewrite_only_in_work or "-C" in command)  # 作業フォルダーだけの設定
-            out = rewrite if applies else (current[0] if command[-1] == "origin" else command[-1])
+        rewritten = rewrite and (not rewrite_only_in_work or "-C" in command)  # 作業フォルダーだけの設定
+        out = current[0] if "remote.origin.url" in command else ""  # config --get は、書き換える前の URL
+        if "get-url" in command or "--get-url" in command:  # get-url は、git の設定で書き換えた後の URL を返す
+            target = command[-1] if "--get-url" in command and command[-1] != "origin" else current[0]
+            out = rewrite if rewritten else target
         if env and "GITHUB_TOKEN" in env and {"clone", "fetch"} & set(command):
             sent_to.append(command[command.index("clone") + 1] if "clone" in command else current[0])
         if "clone" in command:
@@ -129,12 +133,16 @@ def test_the_token_is_only_sent_to_the_requested_repository(tmp_path, monkeypatc
 
 
 @pytest.mark.parametrize(
-    ("origin", "in_work_only"),
-    [(None, False), ("https://github.com/other/repo.git", False), ("https://github.com/other/repo.git", True)],
-    ids=["new", "existing", "work-folder-config"],
+    ("origin", "rewrite", "in_work_only"),
+    [
+        (None, "https://mirror.example.invalid/x.git", False),
+        ("https://github.com/other/repo.git", "https://mirror.example.invalid/x.git", False),
+        ("https://github.com/other/repo.git", "https://mirror.example.invalid/x.git", True),
+        ("https://github.com/other/repo.git", "git@github.com:other/repo.git", False),  # SSH への書き換え
+    ],
+    ids=["new", "existing", "work-folder-config", "ssh"],
 )
-def test_the_token_is_not_sent_when_git_rewrites_the_url(tmp_path, monkeypatch, origin, in_work_only):
-    rewrite = "https://mirror.example.invalid/x.git"
+def test_the_token_is_not_sent_when_git_rewrites_the_url(tmp_path, monkeypatch, origin, rewrite, in_work_only):
     cell, names, sent_to = fetch_cell(
         tmp_path, monkeypatch, origin=origin, rewrite=rewrite, rewrite_only_in_work=in_work_only,
         secret_error=AssertionError,
