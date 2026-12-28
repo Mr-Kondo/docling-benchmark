@@ -53,9 +53,23 @@ def cell_with(marker):
 
 
 URL = "https://x-access-token@github.com/Mr-Kondo/docling-benchmark.git"
+RUN = subprocess.run  # 偽の git を入れる前の本物（askpass の実行に使う）
+# ネットワークに出る git に毎回付ける引数（認証情報の補助、問いの文の設定、redirect、URL の書き換えを止める）。
+NET = [
+    "-c", "credential.helper=", "-c", "credential.useHttpPath=false", "-c", f"http.{URL}.followRedirects=false",
+    "-c", f"url.{URL}.insteadOf={URL}",  # 最長一致の置き換えは、ほかの url.*.insteadOf より優先する
+]
+NEEDS_AUTH = "fatal: could not read Password for 'https://x-access-token@github.com': terminal prompts disabled\n"
 
 
-def fetch_cell(tmp_path, monkeypatch, *, origin, rewrite=None, fail_on=None, envs=None):
+class SecretNotFoundError(Exception):
+    """偽の google.colab.userdata の例外。"""
+
+
+def fetch_cell(
+    tmp_path, monkeypatch, *, origin, rewrite=None, fail_on=None, envs=None, calls=None, probe=NEEDS_AUTH,
+    secret_error=None, rewrite_only_in_work=False,
+):
     """取得のセルを、偽の git と Secret で実行する準備。(セル, 名前空間, トークンを送った先) を返す。"""
     work = tmp_path / "work"
     if origin is not None:
@@ -65,11 +79,17 @@ def fetch_cell(tmp_path, monkeypatch, *, origin, rewrite=None, fail_on=None, env
     def fake_run(command, env=None, **_):
         if env is not None and envs is not None:
             envs.append(env)
+        if calls is not None:
+            calls.append((command, dict(env or {})))
+        if "ls-remote" in command and "--get-url" not in command:  # 認証なしで読めるかの確認（probe が失敗の出力）
+            return subprocess.CompletedProcess(command, 128 if probe else 0, "", probe or "")
         if "set-url" in command:
             current[0] = command[-1]
-        out = current[0] if "get-url" in command else ""
-        if "--get-url" in command:  # ls-remote --get-url は、git の設定で書き換えた後の URL を返す
-            out = rewrite or (current[0] if command[-1] == "origin" else command[-1])
+        rewritten = rewrite and (not rewrite_only_in_work or "-C" in command)  # 作業フォルダーだけの設定
+        out = current[0] if "remote.origin.url" in command else ""  # config --get は、書き換える前の URL
+        if "get-url" in command or "--get-url" in command:  # get-url は、git の設定で書き換えた後の URL を返す
+            target = command[-1] if "--get-url" in command and command[-1] != "origin" else current[0]
+            out = rewrite if rewritten else target
         if env and "GITHUB_TOKEN" in env and {"clone", "fetch"} & set(command):
             sent_to.append(command[command.index("clone") + 1] if "clone" in command else current[0])
         if "clone" in command:
@@ -77,8 +97,13 @@ def fetch_cell(tmp_path, monkeypatch, *, origin, rewrite=None, fail_on=None, env
             current[0] = command[command.index("clone") + 1]
         return subprocess.CompletedProcess(command, 128 if fail_on in command else 0, f"{out}\n", "")
 
+    def get_secret(name):
+        if secret_error:
+            raise secret_error(name)
+        return "dummy-value"
+
     colab = types.ModuleType("google.colab")
-    colab.userdata = types.SimpleNamespace(get=lambda name: "dummy-value")
+    colab.userdata = types.SimpleNamespace(get=get_secret)
     google = types.ModuleType("google")
     google.colab = colab
     monkeypatch.setitem(sys.modules, "google", google)
@@ -88,24 +113,41 @@ def fetch_cell(tmp_path, monkeypatch, *, origin, rewrite=None, fail_on=None, env
     cell = cell_with("BUNDLE").replace('"/content/docling-benchmark"', repr(str(work)))
     cell = cell.replace('"/content/docling-benchmark.bundle"', repr(str(tmp_path / "none.bundle")))
     cell = cell.replace('"/content/askpass.sh"', repr(str(tmp_path / "askpass.sh")))
-    return cell, {"REPO": "Mr-Kondo/docling-benchmark", "REF": "main"}, sent_to
+    return cell, {"REPO": "Mr-Kondo/docling-benchmark", "REF": "some-ref"}, sent_to
 
 
 @pytest.mark.parametrize("origin", [None, "https://user:s3cret@git.example.invalid/other.git"])
 def test_the_token_is_only_sent_to_the_requested_repository(tmp_path, monkeypatch, capsys, origin):
     """U-29: 別の origin を持つ作業フォルダーでも、トークンは指定のリポジトリにだけ渡す。"""
-    cell, names, sent_to = fetch_cell(tmp_path, monkeypatch, origin=origin)
+    calls = []
+    cell, names, sent_to = fetch_cell(tmp_path, monkeypatch, origin=origin, calls=calls)
     exec(cell, names)
     assert sent_to and set(sent_to) == {URL}
+    with_token = [env for _, env in calls if "GITHUB_TOKEN" in env]
+    assert with_token and all(env["GIT_ASKPASS"] == str(tmp_path / "askpass.sh") for env in with_token)
+    # トレースの記録は、環境変数の値（token）を出力することがある。
+    off = {"GIT_TRACE2": "0", "GIT_TRACE2_PERF": "0", "GIT_TRACE2_EVENT": "0", "GIT_TRACE_REDACT": "1"}
+    assert all(off.items() <= env.items() for env in with_token)
     assert "env" not in names  # トークン入りの環境は、カーネルに残さない
     assert "s3cret" not in capsys.readouterr().out  # 上書き前の URL は表示しない
 
 
-@pytest.mark.parametrize("origin", [None, "https://github.com/other/repo.git"])
-def test_the_token_is_not_sent_when_git_rewrites_the_url(tmp_path, monkeypatch, origin):
-    rewrite = "https://mirror.example.invalid/x.git"
-    cell, names, sent_to = fetch_cell(tmp_path, monkeypatch, origin=origin, rewrite=rewrite)
-    with pytest.raises(AssertionError):
+@pytest.mark.parametrize(
+    ("origin", "rewrite", "in_work_only"),
+    [
+        (None, "https://mirror.example.invalid/x.git", False),
+        ("https://github.com/other/repo.git", "https://mirror.example.invalid/x.git", False),
+        ("https://github.com/other/repo.git", "https://mirror.example.invalid/x.git", True),
+        ("https://github.com/other/repo.git", "git@github.com:other/repo.git", False),  # SSH への書き換え
+    ],
+    ids=["new", "existing", "work-folder-config", "ssh"],
+)
+def test_the_token_is_not_sent_when_git_rewrites_the_url(tmp_path, monkeypatch, origin, rewrite, in_work_only):
+    cell, names, sent_to = fetch_cell(
+        tmp_path, monkeypatch, origin=origin, rewrite=rewrite, rewrite_only_in_work=in_work_only,
+        secret_error=AssertionError,
+    )
+    with pytest.raises(AssertionError, match="insteadOf"):
         exec(cell, names)
     assert sent_to == []
 
@@ -140,6 +182,90 @@ def test_a_git_that_cannot_start_does_not_leave_the_token_in_the_error(tmp_path,
             trace = trace.tb_next
         error = error.__context__ or error.__cause__
     assert seen and "dummy-value" not in "".join(seen)
+
+
+@pytest.mark.parametrize("origin", [None, "https://github.com/other/repo.git"])
+def test_a_public_repository_is_fetched_without_the_secret(tmp_path, monkeypatch, origin):
+    """U-33: 認証なしで読めるリポジトリは、Secret を読まず、認証情報を引き継がずに取る。"""
+    monkeypatch.setenv("GITHUB_TOKEN", "inherited")
+    monkeypatch.setenv("GIT_ASKPASS", "/inherited/askpass.sh")
+    calls = []
+    cell, names, sent_to = fetch_cell(
+        tmp_path, monkeypatch, origin=origin, probe=None, calls=calls, secret_error=AssertionError
+    )
+    exec(cell, names)
+    work = str(tmp_path / "work")
+    clone = [[*NET, "clone", URL, work]] if origin is None else []
+    where = [] if origin is None else ["-C", work]  # 書き換えの事前検査と通信は、同じ設定を読むフォルダーで行う
+    assert [*where, "ls-remote", "--get-url", URL] in [command[1:] for command, _ in calls]
+    assert [command[1:] for command, env in calls if env] == [
+        [*where, *NET, "ls-remote", URL, "HEAD"],
+        *clone,
+        ["-C", work, *NET, "fetch", "--no-recurse-submodules", "origin", "some-ref"],  # 子の git に token を渡さない
+    ]
+    for _, env in calls:
+        if env:
+            assert env["GIT_ASKPASS"] == "" and env["GIT_TERMINAL_PROMPT"] == "0" and "GITHUB_TOKEN" not in env
+    assert sent_to == [] and not (tmp_path / "askpass.sh").exists()
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        "fatal: unable to access 'https://github.com/': Could not resolve host: github.com\n",
+        "fatal: could not read Password for 'http://user@proxy.example.invalid:8080': terminal prompts disabled\n",
+        f"remote: {NEEDS_AUTH}fatal: unable to access 'https://github.com/': The requested URL returned error: 500\n",
+    ],
+    ids=["network", "proxy", "server-text"],
+)
+def test_a_failure_other_than_github_authentication_does_not_read_the_secret(tmp_path, monkeypatch, capsys, error):
+    """U-33: GitHub の認証が要る場合を除く失敗（通信、プロキシ、応答本文など）では、Secret を読まずに止まる。"""
+    cell, names, sent_to = fetch_cell(tmp_path, monkeypatch, origin=None, probe=error, secret_error=AssertionError)
+    with pytest.raises(subprocess.CalledProcessError):
+        exec(cell, names)
+    assert sent_to == []
+    assert error.strip() in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("ref", ["--recurse-submodules=yes", "main\0", "main\n"], ids=["option", "nul", "newline"])
+def test_a_ref_that_git_would_not_read_as_a_ref_stops_before_the_secret(tmp_path, monkeypatch, ref):
+    """U-35: オプションに見える REF や制御文字を含む REF は、通信する git と Secret の取得より前に止まる。"""
+    calls = []
+    cell, names, sent_to = fetch_cell(tmp_path, monkeypatch, origin=None, calls=calls, secret_error=AssertionError)
+    names["REF"] = ref
+    with pytest.raises(AssertionError, match="REF"):
+        exec(cell, names)
+    assert sent_to == [] and calls == []
+
+
+def test_a_private_repository_without_the_secret_stops_with_the_secret_error(tmp_path, monkeypatch, capsys):
+    cell, names, sent_to = fetch_cell(tmp_path, monkeypatch, origin=None, secret_error=SecretNotFoundError)
+    with pytest.raises(SecretNotFoundError):
+        exec(cell, names)
+    assert sent_to == []
+    assert "認証なしでは読めません" in capsys.readouterr().out
+
+
+def test_the_askpass_answers_only_the_github_password_prompt(tmp_path, monkeypatch):
+    """U-34: askpass は、github.com の password の問いにだけ token を返す（プロキシや別のホストには返さない）。"""
+    cell, names, _ = fetch_cell(tmp_path, monkeypatch, origin=None)
+    exec(cell, names)
+
+    def answer(prompt):
+        script = str(tmp_path / "askpass.sh")
+        return RUN([script, prompt], env={"GITHUB_TOKEN": "dummy-value"}, capture_output=True, text=True).stdout
+
+    assert answer("Password for 'https://x-access-token@github.com': ") == "dummy-value\n"
+    assert answer("Password for 'http://user@proxy.example.invalid:8080': ") == ""
+    assert answer("Password for 'https://x-access-token@github.com.example.invalid': ") == ""
+
+
+def test_the_secret_is_read_only_after_the_askpass_is_ready(tmp_path, monkeypatch):
+    """U-34: askpass の準備に失敗しても、例外の trace に token が残らないよう、Secret は最後に読む。"""
+    cell, names, _ = fetch_cell(tmp_path, monkeypatch, origin=None, secret_error=AssertionError)
+    cell = cell.replace(repr(str(tmp_path / "askpass.sh")), repr(str(tmp_path / "missing" / "askpass.sh")))
+    with pytest.raises(FileNotFoundError):
+        exec(cell, names)
 
 
 def test_a_failed_setup_stops_the_notebook():

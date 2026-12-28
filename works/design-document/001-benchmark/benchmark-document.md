@@ -18,7 +18,7 @@
 
 ```mermaid
 flowchart LR
-  GH[(GitHub private)] -->|clone / pull| COLAB
+  GH[(GitHub)] -->|clone / pull| COLAB
   subgraph COLAB[Google Colab]
     NB[benchmark.ipynb<br/>条件入力・表示] -->|subprocess| CLI[run_benchmark.py]
     CLI -->|A、B、C の順に起動| W[worker]
@@ -514,8 +514,10 @@ eval は12ページ、dev は8ページ。これは仕様の「動作確認」�
 1. 条件のセル（リポジトリ、ref、入力、正解、方式、モデルサイズ、DPI、OCR 言語、反復回数、再開する run ID、Drive の利用）。
 2. 環境確認（`nvidia-smi`、Python、torch）。
 3. 取得・更新: GitHub から取る場合は、毎回 `origin` を指定のリポジトリにしてから `ref` を取る。
-   - Private は Colab の Secret `GITHUB_TOKEN` を `GIT_ASKPASS` で渡す。URL や `.git/config` には残さず、失敗しても環境から消す。起動の失敗の例外も引き継がない（環境変数の写しを持つ）。
-   - git の設定で URL が書き換わる（`url.*.insteadOf`）ときは、トークンを渡さずに止める。上書き前の URL は表示しない。
+   - 先に認証なしで読めるかを試し、公開のリポジトリは Secret を読まずに取る。認証情報の補助と askpass は使わず、継承した `GITHUB_TOKEN` と `GIT_ASKPASS` は渡さない（利用者自身の `.netrc` などはそのまま）。
+   - GitHub の認証が要る場合だけ、Colab の Secret `GITHUB_TOKEN` を `GIT_ASKPASS` で渡す。askpass は github.com の password の問いにだけ答える。URL や `.git/config` には残さず、失敗しても環境から消す。起動の失敗の例外も引き継がない（環境変数の写しを持つ）。
+   - redirect、サブモジュールの再帰 fetch、git の Trace2 の記録は止める。オプションに見える `REF` は受け付けない。通信やプロキシの失敗では、Secret を読まずに止まる。
+   - git の設定で URL が書き換わる（`url.*.insteadOf`）ときは、トークンを渡さずに止める。clone の途中で読み直される設定にも備え、通信する git には同じ URL への最長一致の置き換えを指定する。更新するかどうかは書き換える前の URL で判定し、上書き前の URL は表示しない。
    - `git bundle` を置いた場合は、Secret を使わず bundle から取る。
 4. `scripts/setup_colab.sh`: `uv venv --seed --system-site-packages` で `/content/venv`（システムの torch を利用）を作る。固定版を入れ、import と CUDA を確かめる。
 5. Drive の接続（任意。既定はオフ）。入力は `/content` に複製して使い、結果は `--mirror` で Drive に残す。
@@ -538,7 +540,7 @@ uv export --frozen --no-dev --extra ml --no-emit-project --prune torch --prune t
   - `colab exec` には長い `--timeout` を渡す（使う版の `--help` で確かめる）。
 - ブラウザーの経路: Secrets、Drive、比較表示は利用者が確かめ、結果を分けて記録する。
 
-`GITHUB_TOKEN` は、このリポジトリの読み取りだけを許す fine-grained token にする。
+非公開のコピーで使う `GITHUB_TOKEN` は、そのリポジトリの読み取りだけを許す fine-grained token にする。
 
 ### 安全
 
